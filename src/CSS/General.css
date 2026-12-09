@@ -1,0 +1,16 @@
+/* Shared styles used by more than one page */
+
+.error {
+  color: red;
+}
+
+.side-panel {
+  width: 250px;
+}
+
+.side-panel label,
+.side-panel input,
+.side-panel select {
+  display: block;
+  margin-bottom: 8px;
+}

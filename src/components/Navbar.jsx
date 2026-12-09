@@ -1,21 +1,21 @@
-import { Link } from 'react-router'
+import "../CSS/Navbar.css";
+import { Link } from "react-router";
 
 function Navbar({ user, handleLogout }) {
   return (
     <nav>
-      <Link to='/'>Homepage</Link>
-      {user 
-      ? 
-      (<>
-        <Link to='/dashboard'>Dashboard</Link>
-      <button onClick={handleLogout}>Sign Out</button>
-      </>) : 
-      (<>
-        <Link to='/sign-up'>Sign Up</Link>
-        <Link to='/sign-in'>Sign In</Link>
-      </>)}
+      <Link to="/">Map</Link>
+
+      {user ? (
+        <>
+          <Link to="/settings">Settings</Link>
+          <button onClick={handleLogout}>Sign Out</button>
+        </>
+      ) : (
+        <Link to="/sign-in">Sign In</Link>
+      )}
     </nav>
-  )
+  );
 }
 
-export default Navbar
+export default Navbar;
