@@ -65,6 +65,7 @@ function TimeSheetList({ user }) {
       {timeSheets.map((oneTimeSheet) => (
         <div key={oneTimeSheet._id}>
           <h2>{oneTimeSheet.name}</h2>
+          <Link to={`/timesheets/${oneTimeSheet._id}`}>Time Sheet Details</Link>
         </div>
       ))}
     </div>

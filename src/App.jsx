@@ -8,6 +8,7 @@ import { logout } from "./services/authService";
 import SubjectList from "./pages/subjects/SubjectList";
 import SubjectDetails from "./pages/subjects/SubjectDetails";
 import TimeSheetList from "./pages/timesheets/TimeSheetList";
+import TimeSheetDetails from "./pages/timesheets/TimeSheetDetails";
 
 function App() {
   function getUserFromToken() {
@@ -42,6 +43,10 @@ function App() {
         />
 
         <Route path="/timesheets" element={<TimeSheetList user={user} />} />
+        <Route
+          path="/timesheets/:timeSheetId"
+          element={<TimeSheetDetails user={user} />}
+        />
       </Routes>
     </div>
   );
