@@ -1,8 +1,15 @@
 import { useState, useEffect } from "react";
-import { getAllTimeSheets } from "../../services/timeSheetService";
+import {
+  getAllTimeSheets,
+  createTimeSheet,
+} from "../../services/timeSheetService";
 
 function TimeSheetList({ user }) {
   const [timeSheets, setTimeSheets] = useState([]);
+  const [formData, setFormData] = useState({
+    name: "",
+  });
+  const [error, setError] = useState("");
 
   async function loadTimeSheets() {
     const response = await getAllTimeSheets();
@@ -13,9 +20,45 @@ function TimeSheetList({ user }) {
     loadTimeSheets();
   }, []);
 
+  function handleChange(event) {
+    setFormData({ ...formData, [event.target.name]: event.target.value });
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    try {
+      await createTimeSheet(formData);
+      setFormData({
+        name: "",
+      });
+      setError("");
+      loadTimeSheets();
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
   return (
     <div className="page timesheet-list">
       <h1>Time Sheets</h1>
+      <p className="error">{error}</p>
+
+      {user ? (
+        <form onSubmit={handleSubmit}>
+          <label htmlFor="name">Name:</label>
+          <input
+            type="text"
+            value={formData.name}
+            onChange={handleChange}
+            name="name"
+            id="name"
+            placeholder="Years 2–6"
+            required
+          />
+
+          <button>Add Time Sheet</button>
+        </form>
+      ) : null}
 
       {timeSheets.length === 0 ? <p>No time sheets yet.</p> : null}
 
