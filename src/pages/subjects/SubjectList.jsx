@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router";
 import { getAllSubjects, createSubject } from "../../services/subjectService";
 
 function SubjectList({ user }) {
@@ -72,6 +73,7 @@ function SubjectList({ user }) {
       {subjects.map((oneSubject) => (
         <div key={oneSubject._id}>
           <h2>{oneSubject.name}</h2>
+          <Link to={`/subjects/${oneSubject._id}`}>Subject Details</Link>
         </div>
       ))}
     </div>
