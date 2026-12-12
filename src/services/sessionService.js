@@ -4,6 +4,10 @@ export async function getAllSessions() {
   const response = await api.get("/sessions");
   return response.data;
 }
+export async function getSessionById(sessionId) {
+  const response = await api.get(`/sessions/${sessionId}`);
+  return response.data;
+}
 
 export async function createSession(newSession) {
   const response = await api.post("/sessions", newSession);

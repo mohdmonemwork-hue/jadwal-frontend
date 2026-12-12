@@ -4,6 +4,10 @@ export async function getAllSubjects() {
   const response = await api.get("/subjects");
   return response.data;
 }
+export async function getSubjectById(subjectId) {
+  const response = await api.get(`/subjects/${subjectId}`);
+  return response.data;
+}
 
 export async function createSubject(newSubject) {
   const response = await api.post("/subjects", newSubject);

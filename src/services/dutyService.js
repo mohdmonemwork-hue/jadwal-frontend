@@ -10,6 +10,11 @@ export async function createDuty(newDuty) {
   return response.data;
 }
 
+export async function getDutyById(dutyId) {
+  const response = await api.get(`/duties/${dutyId}`);
+  return response.data;
+}
+
 export async function updateDuty(dutyId, updatedDuty) {
   const response = await api.put(`/duties/${dutyId}/edit`, updatedDuty);
   return response.data;

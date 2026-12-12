@@ -10,6 +10,11 @@ export async function createTimeSheet(newTimeSheet) {
   return response.data;
 }
 
+export async function getTimeSheetById(timeSheetId) {
+  const response = await api.get(`/timesheets/${timeSheetId}`);
+  return response.data;
+}
+
 export async function updateTimeSheet(timeSheetId, updatedTimeSheet) {
   const response = await api.put(
     `/timesheets/${timeSheetId}/edit`,

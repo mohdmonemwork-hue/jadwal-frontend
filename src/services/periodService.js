@@ -10,6 +10,11 @@ export async function createPeriod(newPeriod) {
   return response.data;
 }
 
+export async function getPeriodById(periodId) {
+  const response = await api.get(`/periods/${periodId}`);
+  return response.data;
+}
+
 export async function updatePeriod(periodId, updatedPeriod) {
   const response = await api.put(`/periods/${periodId}/edit`, updatedPeriod);
   return response.data;
