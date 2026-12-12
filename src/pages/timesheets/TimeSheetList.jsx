@@ -3,6 +3,7 @@ import {
   getAllTimeSheets,
   createTimeSheet,
 } from "../../services/timeSheetService";
+import { Link } from "react-router";
 
 function TimeSheetList({ user }) {
   const [timeSheets, setTimeSheets] = useState([]);
@@ -52,7 +53,7 @@ function TimeSheetList({ user }) {
             onChange={handleChange}
             name="name"
             id="name"
-            placeholder="Years 2–6"
+            placeholder="Years"
             required
           />
 
