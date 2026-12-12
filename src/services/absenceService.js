@@ -5,11 +5,6 @@ export async function getAllAbsences() {
   return response.data;
 }
 
-export async function getDayAbsences(date) {
-  const response = await api.get(`/absences?date=${date}`);
-  return response.data;
-}
-
 export async function createAbsence(newAbsence) {
   const response = await api.post("/absences", newAbsence);
   return response.data;

@@ -5,18 +5,6 @@ export async function getAllCovers() {
   return response.data;
 }
 
-export async function getAbsenceCovers(absenceId) {
-  const response = await api.get(`/covers?absence=${absenceId}`);
-  return response.data;
-}
-
-export async function getFreeStaff(sessionId, absenceId) {
-  const response = await api.get(
-    `/covers/free-staff?session=${sessionId}&absence=${absenceId}`,
-  );
-  return response.data;
-}
-
 export async function createCover(newCover) {
   const response = await api.post("/covers", newCover);
   return response.data;

@@ -5,11 +5,6 @@ export async function getAllDuties() {
   return response.data;
 }
 
-export async function getDayDuties(day) {
-  const response = await api.get(`/duties?day=${day}`);
-  return response.data;
-}
-
 export async function createDuty(newDuty) {
   const response = await api.post("/duties", newDuty);
   return response.data;
