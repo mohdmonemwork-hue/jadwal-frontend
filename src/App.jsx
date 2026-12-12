@@ -9,6 +9,7 @@ import SubjectList from "./pages/subjects/SubjectList";
 import SubjectDetails from "./pages/subjects/SubjectDetails";
 import TimeSheetList from "./pages/timesheets/TimeSheetList";
 import TimeSheetDetails from "./pages/timesheets/TimeSheetDetails";
+import PeriodList from "./pages/timesheets/PeriodList";
 
 function App() {
   function getUserFromToken() {
@@ -42,10 +43,22 @@ function App() {
           element={<SubjectDetails user={user} />}
         />
 
-        <Route path="/timesheets" element={<TimeSheetList user={user} />} />
+        <Route
+          path="/timesheets"
+          element={
+            user ? <TimeSheetList user={user} /> : <Navigate to="/sign-in" />
+          }
+        />
         <Route
           path="/timesheets/:timeSheetId"
-          element={<TimeSheetDetails user={user} />}
+          element={
+            user ? <TimeSheetDetails user={user} /> : <Navigate to="/sign-in" />
+          }
+        />
+
+        <Route
+          path="/timesheets/:timeSheetId/periods"
+          element={user ? <PeriodList /> : <Navigate to="/sign-in" />}
         />
       </Routes>
     </div>

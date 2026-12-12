@@ -5,9 +5,11 @@ import {
   updateTimeSheet,
   deleteTimeSheet,
 } from "../../services/timeSheetService";
+import { getAllPeriods } from "../../services/periodService";
 
 function TimeSheetDetails({ user }) {
   const [timeSheet, setTimeSheet] = useState(null);
+  const [periods, setPeriods] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -20,6 +22,17 @@ function TimeSheetDetails({ user }) {
   async function loadTimeSheet() {
     const response = await getTimeSheetById(timeSheetId);
     setTimeSheet(response);
+
+    const allPeriods = await getAllPeriods();
+    const sheetPeriods = [];
+
+    for (let onePeriod of allPeriods) {
+      if (onePeriod.timeSheet === timeSheetId) {
+        sheetPeriods.push(onePeriod);
+      }
+    }
+
+    setPeriods(sheetPeriods);
   }
 
   useEffect(() => {
@@ -97,6 +110,41 @@ function TimeSheetDetails({ user }) {
                 </>
               ) : null}
             </>
+          )}
+
+          <h3>Periods</h3>
+
+          <button
+            onClick={() => navigate(`/timesheets/${timeSheetId}/periods`)}
+          >
+            Manage Periods
+          </button>
+
+          {periods.length === 0 ? (
+            <p>No periods yet.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Kind</th>
+                  <th>Name</th>
+                  <th>Start</th>
+                  <th>End</th>
+                </tr>
+              </thead>
+              <tbody>
+                {periods.map((onePeriod) => (
+                  <tr key={onePeriod._id}>
+                    <td>{onePeriod.number}</td>
+                    <td>{onePeriod.kind}</td>
+                    <td>{onePeriod.name}</td>
+                    <td>{onePeriod.startTime}</td>
+                    <td>{onePeriod.endTime}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </>
       ) : null}
