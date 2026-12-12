@@ -5,6 +5,7 @@ import Homepage from "./pages/Homepage";
 import SignInPage from "./pages/SigninPage";
 import SettingsPage from "./pages/SettingsPage";
 import { logout } from "./services/authService";
+import SubjectList from "./pages/subjects/SubjectList";
 
 function App() {
   function getUserFromToken() {
@@ -32,6 +33,7 @@ function App() {
           path="/settings"
           element={user ? <SettingsPage /> : <Navigate to="/sign-in" />}
         />
+        <Route path="/subjects" element={<SubjectList user={user} />} />
       </Routes>
     </div>
   );
