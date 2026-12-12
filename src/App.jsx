@@ -11,6 +11,7 @@ import TimeSheetList from "./pages/timesheets/TimeSheetList";
 import TimeSheetDetails from "./pages/timesheets/TimeSheetDetails";
 import PeriodList from "./pages/timesheets/PeriodList";
 import StaffList from "./pages/staff/StaffList";
+import StaffDetails from "./pages/staff/StaffDetails";
 
 function App() {
   function getUserFromToken() {
@@ -63,6 +64,7 @@ function App() {
         />
 
         <Route path="/staff" element={<StaffList user={user} />} />
+        <Route path="/staff/:staffId" element={<StaffDetails user={user} />} />
       </Routes>
     </div>
   );

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { getAllStaff, createStaff } from "../../services/staffService";
 import { getAllSubjects } from "../../services/subjectService";
-
+import { Link } from "react-router";
 function StaffList({ user }) {
   const [staff, setStaff] = useState([]);
   const [subjects, setSubjects] = useState([]);
@@ -121,6 +121,7 @@ function StaffList({ user }) {
           <h2>
             {oneStaff.name} - {oneStaff.subjects.length} subjects
           </h2>
+          <Link to={`/staff/${oneStaff._id}`}>Staff Details</Link>
         </div>
       ))}
     </div>
