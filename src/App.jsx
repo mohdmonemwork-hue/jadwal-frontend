@@ -10,6 +10,7 @@ import SubjectDetails from "./pages/subjects/SubjectDetails";
 import TimeSheetList from "./pages/timesheets/TimeSheetList";
 import TimeSheetDetails from "./pages/timesheets/TimeSheetDetails";
 import PeriodList from "./pages/timesheets/PeriodList";
+import StaffList from "./pages/staff/StaffList";
 
 function App() {
   function getUserFromToken() {
@@ -60,6 +61,8 @@ function App() {
           path="/timesheets/:timeSheetId/periods"
           element={user ? <PeriodList /> : <Navigate to="/sign-in" />}
         />
+
+        <Route path="/staff" element={<StaffList user={user} />} />
       </Routes>
     </div>
   );
