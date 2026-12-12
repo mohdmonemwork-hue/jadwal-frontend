@@ -1,7 +1,12 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router";
 import { getTimeSheetById } from "../../services/timeSheetService";
-import { getAllPeriods, createPeriod } from "../../services/periodService";
+import {
+  getAllPeriods,
+  createPeriod,
+  updatePeriod,
+  deletePeriod,
+} from "../../services/periodService";
 
 function PeriodList() {
   const [timeSheet, setTimeSheet] = useState(null);
@@ -13,6 +18,7 @@ function PeriodList() {
     startTime: "",
     endTime: "",
   });
+  const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState("");
 
   const { timeSheetId } = useParams();
@@ -42,24 +48,66 @@ function PeriodList() {
     setFormData({ ...formData, [event.target.name]: event.target.value });
   }
 
+  function clearForm() {
+    setFormData({
+      number: "",
+      kind: "Class",
+      name: "",
+      startTime: "",
+      endTime: "",
+    });
+    setEditingId(null);
+  }
+
+  function handleEdit(onePeriod) {
+    setFormData({
+      number: onePeriod.number,
+      kind: onePeriod.kind,
+      name: onePeriod.name || "",
+      startTime: onePeriod.startTime,
+      endTime: onePeriod.endTime,
+    });
+    setEditingId(onePeriod._id);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     try {
-      await createPeriod({
+      const periodData = {
         timeSheet: timeSheetId,
         number: Number(formData.number),
         kind: formData.kind,
         name: formData.name,
         startTime: formData.startTime,
         endTime: formData.endTime,
-      });
-      setFormData({
-        number: "",
-        kind: "Class",
-        name: "",
-        startTime: "",
-        endTime: "",
-      });
+      };
+
+      if (editingId) {
+        await updatePeriod(editingId, periodData);
+      } else {
+        await createPeriod(periodData);
+      }
+
+      clearForm();
+      setError("");
+      loadPeriods();
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
+  async function handleDelete(onePeriod) {
+    if (!window.confirm(`Delete period ${onePeriod.number}?`)) {
+      return;
+    }
+
+    try {
+      await deletePeriod(onePeriod._id);
+
+      if (editingId === onePeriod._id) {
+        clearForm();
+      }
+
       setError("");
       loadPeriods();
     } catch (err) {
@@ -133,7 +181,13 @@ function PeriodList() {
               required
             />
 
-            <button>Add Period</button>
+            <button>{editingId ? "Save" : "Add Period"}</button>
+
+            {editingId ? (
+              <button type="button" onClick={clearForm}>
+                Cancel
+              </button>
+            ) : null}
           </form>
 
           {periods.length === 0 ? (
@@ -147,6 +201,7 @@ function PeriodList() {
                   <th>Name</th>
                   <th>Start</th>
                   <th>End</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -157,6 +212,14 @@ function PeriodList() {
                     <td>{onePeriod.name}</td>
                     <td>{onePeriod.startTime}</td>
                     <td>{onePeriod.endTime}</td>
+                    <td>
+                      <button onClick={() => handleEdit(onePeriod)}>
+                        Edit
+                      </button>
+                      <button onClick={() => handleDelete(onePeriod)}>
+                        Delete
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
