@@ -5,9 +5,13 @@ function Navbar({ user, handleLogout }) {
   return (
     <nav>
       <Link to="/">Map</Link>
+      <Link to="/subjects">Subjects</Link>
+      <Link to="/staff">Staff</Link>
 
       {user ? (
         <>
+          <Link to="/classes">Classes</Link>
+          <Link to="/timesheets">Time Sheets</Link>
           <Link to="/settings">Settings</Link>
           <button onClick={handleLogout}>Sign Out</button>
         </>
