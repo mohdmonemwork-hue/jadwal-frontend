@@ -12,7 +12,7 @@ import TimeSheetDetails from "./pages/timesheets/TimeSheetDetails";
 import PeriodList from "./pages/timesheets/PeriodList";
 import StaffList from "./pages/staff/StaffList";
 import StaffDetails from "./pages/staff/StaffDetails";
-
+import ClassList from "./pages/classes/ClassList";
 function App() {
   function getUserFromToken() {
     const token = localStorage.getItem("token");
@@ -65,6 +65,11 @@ function App() {
 
         <Route path="/staff" element={<StaffList user={user} />} />
         <Route path="/staff/:staffId" element={<StaffDetails user={user} />} />
+
+        <Route
+          path="/classes"
+          element={user ? <ClassList /> : <Navigate to="/sign-in" />}
+        />
       </Routes>
     </div>
   );
