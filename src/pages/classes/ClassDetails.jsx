@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router";
-import { getClassById, updateClass } from "../../services/classService";
+import { useParams, useNavigate } from "react-router";
+import {
+  getClassById,
+  updateClass,
+  deleteClass,
+} from "../../services/classService";
 import { getAllRooms } from "../../services/roomService";
 import { getAllStaff } from "../../services/staffService";
 import { getAllTimeSheets } from "../../services/timeSheetService";
@@ -20,6 +24,8 @@ function ClassDetails() {
   const [error, setError] = useState("");
 
   const { classId } = useParams();
+
+  const navigate = useNavigate();
 
   async function loadClass() {
     const response = await getClassById(classId);
@@ -67,6 +73,19 @@ function ClassDetails() {
       setIsEditing(false);
       setError("");
       loadClass();
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm(`Delete ${oneClass.name}?`)) {
+      return;
+    }
+
+    try {
+      await deleteClass(classId);
+      navigate("/classes");
     } catch (err) {
       setError(err.response.data.message);
     }
@@ -158,8 +177,15 @@ function ClassDetails() {
               <p>
                 <b>Time Sheet:</b> {oneClass.timeSheet.name}
               </p>
+              <h3>Timetable</h3>
+
+              <button onClick={() => navigate(`/classes/${classId}/sessions`)}>
+                Manage Timetable
+              </button>
 
               <button onClick={handleEdit}>Edit</button>
+
+              <button onClick={handleDelete}>Delete</button>
             </>
           )}
         </>

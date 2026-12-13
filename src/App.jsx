@@ -14,6 +14,8 @@ import StaffList from "./pages/staff/StaffList";
 import StaffDetails from "./pages/staff/StaffDetails";
 import ClassList from "./pages/classes/ClassList";
 import ClassDetails from "./pages/classes/ClassDetails";
+
+import ClassSessions from "./pages/classes/ClassSessions";
 function App() {
   function getUserFromToken() {
     const token = localStorage.getItem("token");
@@ -75,6 +77,11 @@ function App() {
         <Route
           path="/classes/:classId"
           element={user ? <ClassDetails /> : <Navigate to="/sign-in" />}
+        />
+
+        <Route
+          path="/classes/:classId/sessions"
+          element={user ? <ClassSessions /> : <Navigate to="/sign-in" />}
         />
       </Routes>
     </div>
