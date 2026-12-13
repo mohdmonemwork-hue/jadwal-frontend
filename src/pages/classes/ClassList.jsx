@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router";
 import { getAllClasses, createClass } from "../../services/classService";
 import { getAllRooms } from "../../services/roomService";
 import { getAllStaff } from "../../services/staffService";
@@ -133,6 +134,7 @@ function ClassList() {
       {classes.map((oneClass) => (
         <div key={oneClass._id}>
           <h2>{oneClass.name}</h2>
+          <Link to={`/classes/${oneClass._id}`}>Class Details</Link>
         </div>
       ))}
     </div>
