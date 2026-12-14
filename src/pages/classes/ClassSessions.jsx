@@ -2,10 +2,12 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router";
 import { getClassById } from "../../services/classService";
 import { getAllPeriods } from "../../services/periodService";
+import { getAllSessions } from "../../services/sessionService";
 
 function ClassSessions() {
   const [oneClass, setOneClass] = useState(null);
   const [periods, setPeriods] = useState([]);
+  const [sessions, setSessions] = useState([]);
 
   const { classId } = useParams();
   const navigate = useNavigate();
@@ -26,11 +28,41 @@ function ClassSessions() {
     }
 
     setPeriods(classPeriods);
+
+    const allSessions = await getAllSessions();
+    const classSessions = [];
+
+    for (let oneSession of allSessions) {
+      if (oneSession.class._id === classId) {
+        classSessions.push(oneSession);
+      }
+    }
+
+    setSessions(classSessions);
   }
 
   useEffect(() => {
     loadTimetable();
   }, []);
+
+  function showCell(day, periodId) {
+    for (let oneSession of sessions) {
+      if (oneSession.day === day && oneSession.period._id === periodId) {
+        return (
+          <>
+            {oneSession.subject.name}
+            <br />
+            {oneSession.room.name}
+            <br />
+            {oneSession.staff.name}
+            <br />
+          </>
+        );
+      }
+    }
+
+    return null;
+  }
 
   return (
     <div className="page class-sessions">
@@ -38,11 +70,13 @@ function ClassSessions() {
 
       {oneClass ? (
         <>
+          <h2>
+            {oneClass.name} - {oneClass.timeSheet.name}
+          </h2>
+
           <button onClick={() => navigate(`/classes/${classId}`)}>
             Back to Class
           </button>
-          <h2>{oneClass.name}</h2>
-          <h3>{oneClass.timeSheet.name}</h3>
 
           {periods.length === 0 ? (
             <p>This time sheet has no periods yet.</p>
@@ -67,7 +101,9 @@ function ClassSessions() {
                   <tr key={day}>
                     <td>{day}</td>
                     {periods.map((onePeriod) => (
-                      <td key={onePeriod._id}></td>
+                      <td key={onePeriod._id}>
+                        {showCell(day, onePeriod._id)}
+                      </td>
                     ))}
                   </tr>
                 ))}
