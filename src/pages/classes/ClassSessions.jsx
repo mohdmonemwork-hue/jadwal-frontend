@@ -11,6 +11,7 @@ function ClassSessions() {
   const [oneClass, setOneClass] = useState(null);
   const [periods, setPeriods] = useState([]);
   const [sessions, setSessions] = useState([]);
+  const [schoolSessions, setSchoolSessions] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [staff, setStaff] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -45,6 +46,8 @@ function ClassSessions() {
     setPeriods(classPeriods);
 
     const allSessions = await getAllSessions();
+    setSchoolSessions(allSessions);
+
     const classSessions = [];
 
     for (let oneSession of allSessions) {
@@ -88,6 +91,14 @@ function ClassSessions() {
 
   function handleChange(event) {
     setFormData({ ...formData, [event.target.name]: event.target.value });
+  }
+
+  function handleTimeChange(event) {
+    setFormData({
+      ...formData,
+      [event.target.name]: event.target.value,
+      staff: "",
+    });
   }
 
   function handleSubjectChange(event) {
@@ -142,7 +153,39 @@ function ClassSessions() {
     return false;
   }
 
+  function isSameTime(oneSession) {
+    for (let onePeriod of periods) {
+      if (onePeriod._id === formData.period) {
+        return (
+          oneSession.day === formData.day &&
+          oneSession.period.startTime < onePeriod.endTime &&
+          oneSession.period.endTime > onePeriod.startTime
+        );
+      }
+    }
+
+    return false;
+  }
+
+  function getBusyClass(oneStaff) {
+    for (let oneSession of schoolSessions) {
+      if (oneSession.staff._id === oneStaff._id && isSameTime(oneSession)) {
+        return oneSession.class.name;
+      }
+    }
+
+    return null;
+  }
+
   const subjectTeachers = staff.filter((oneStaff) => teachesSubject(oneStaff));
+
+  const freeTeachers = subjectTeachers.filter(
+    (oneStaff) => !getBusyClass(oneStaff),
+  );
+
+  const busyTeachers = subjectTeachers.filter((oneStaff) =>
+    getBusyClass(oneStaff),
+  );
 
   const lessonPeriods = periods.filter(
     (onePeriod) => onePeriod.kind === "Class",
@@ -189,7 +232,7 @@ function ClassSessions() {
               <label htmlFor="day">Day:</label>
               <select
                 value={formData.day}
-                onChange={handleChange}
+                onChange={handleTimeChange}
                 name="day"
                 id="day"
                 required
@@ -205,7 +248,7 @@ function ClassSessions() {
               <label htmlFor="period">Period:</label>
               <select
                 value={formData.period}
-                onChange={handleChange}
+                onChange={handleTimeChange}
                 name="period"
                 id="period"
                 required
@@ -243,9 +286,20 @@ function ClassSessions() {
                 required
               >
                 <option value="">Select a teacher</option>
-                {subjectTeachers.map((oneStaff) => (
+                {freeTeachers.map((oneStaff) => (
                   <option key={oneStaff._id} value={oneStaff._id}>
                     {oneStaff.name}
+                  </option>
+                ))}
+                {busyTeachers.length > 0 ? <hr /> : null}
+                {busyTeachers.map((oneStaff) => (
+                  <option
+                    key={oneStaff._id}
+                    value={oneStaff._id}
+                    className="busy"
+                    disabled
+                  >
+                    {oneStaff.name} (AT {getBusyClass(oneStaff)})
                   </option>
                 ))}
               </select>
@@ -274,7 +328,7 @@ function ClassSessions() {
           ) : null}
 
           {periods.length === 0 ? (
-            <p>This time sheet has no periods yet.</p>
+            <p> no periods yet</p>
           ) : (
             <table>
               <thead>
