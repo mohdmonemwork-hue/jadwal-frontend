@@ -94,8 +94,27 @@ function ClassSessions() {
     setFormData({ ...formData, subject: event.target.value, staff: "" });
   }
 
+  function isSlotTaken() {
+    for (let oneSession of sessions) {
+      if (
+        oneSession.day === formData.day &&
+        oneSession.period._id === formData.period
+      ) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
+
+    if (isSlotTaken()) {
+      setError("This class already has a lesson at this time");
+      return;
+    }
+
     try {
       await createSession({
         class: classId,
