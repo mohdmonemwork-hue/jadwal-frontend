@@ -2,12 +2,27 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router";
 import { getClassById } from "../../services/classService";
 import { getAllPeriods } from "../../services/periodService";
-import { getAllSessions } from "../../services/sessionService";
+import { getAllSessions, createSession } from "../../services/sessionService";
+import { getAllSubjects } from "../../services/subjectService";
+import { getAllStaff } from "../../services/staffService";
+import { getAllRooms } from "../../services/roomService";
 
 function ClassSessions() {
   const [oneClass, setOneClass] = useState(null);
   const [periods, setPeriods] = useState([]);
   const [sessions, setSessions] = useState([]);
+  const [subjects, setSubjects] = useState([]);
+  const [staff, setStaff] = useState([]);
+  const [rooms, setRooms] = useState([]);
+  const [showForm, setShowForm] = useState(false);
+  const [formData, setFormData] = useState({
+    day: "",
+    period: "",
+    subject: "",
+    staff: "",
+    room: "",
+  });
+  const [error, setError] = useState("");
 
   const { classId } = useParams();
   const navigate = useNavigate();
@@ -39,11 +54,80 @@ function ClassSessions() {
     }
 
     setSessions(classSessions);
+
+    const allSubjects = await getAllSubjects();
+    setSubjects(allSubjects);
+
+    const allStaff = await getAllStaff();
+    setStaff(allStaff);
+
+    const allRooms = await getAllRooms();
+    setRooms(allRooms);
   }
 
   useEffect(() => {
     loadTimetable();
   }, []);
+
+  function handleAddLessonClick() {
+    setFormData({
+      day: "",
+      period: "",
+      subject: "",
+      staff: "",
+      room: oneClass.homeRoom._id,
+    });
+    setError("");
+    setShowForm(true);
+  }
+
+  function handleCancel() {
+    setError("");
+    setShowForm(false);
+  }
+
+  function handleChange(event) {
+    setFormData({ ...formData, [event.target.name]: event.target.value });
+  }
+
+  function handleSubjectChange(event) {
+    setFormData({ ...formData, subject: event.target.value, staff: "" });
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    try {
+      await createSession({
+        class: classId,
+        day: formData.day,
+        period: formData.period,
+        subject: formData.subject,
+        staff: formData.staff,
+        room: formData.room,
+      });
+      setError("");
+      setShowForm(false);
+      loadTimetable();
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
+  function teachesSubject(oneStaff) {
+    for (let oneSubject of oneStaff.subjects) {
+      if (oneSubject._id === formData.subject) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  const subjectTeachers = staff.filter((oneStaff) => teachesSubject(oneStaff));
+
+  const lessonPeriods = periods.filter(
+    (onePeriod) => onePeriod.kind === "Class",
+  );
 
   function showCell(day, periodId) {
     for (let oneSession of sessions) {
@@ -67,6 +151,7 @@ function ClassSessions() {
   return (
     <div className="page class-sessions">
       <h1>Timetable</h1>
+      <p className="error">{error}</p>
 
       {oneClass ? (
         <>
@@ -77,6 +162,97 @@ function ClassSessions() {
           <button onClick={() => navigate(`/classes/${classId}`)}>
             Back to Class
           </button>
+
+          <button onClick={handleAddLessonClick}>+ Add lesson</button>
+
+          {showForm ? (
+            <form onSubmit={handleSubmit}>
+              <label htmlFor="day">Day:</label>
+              <select
+                value={formData.day}
+                onChange={handleChange}
+                name="day"
+                id="day"
+                required
+              >
+                <option value="">Select a day</option>
+                {days.map((day) => (
+                  <option key={day} value={day}>
+                    {day}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="period">Period:</label>
+              <select
+                value={formData.period}
+                onChange={handleChange}
+                name="period"
+                id="period"
+                required
+              >
+                <option value="">Select a period</option>
+                {lessonPeriods.map((onePeriod) => (
+                  <option key={onePeriod._id} value={onePeriod._id}>
+                    P{onePeriod.number} ({onePeriod.startTime})
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="subject">Subject:</label>
+              <select
+                value={formData.subject}
+                onChange={handleSubjectChange}
+                name="subject"
+                id="subject"
+                required
+              >
+                <option value="">Select a subject</option>
+                {subjects.map((oneSubject) => (
+                  <option key={oneSubject._id} value={oneSubject._id}>
+                    {oneSubject.name}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="staff">Teacher:</label>
+              <select
+                value={formData.staff}
+                onChange={handleChange}
+                name="staff"
+                id="staff"
+                required
+              >
+                <option value="">Select a teacher</option>
+                {subjectTeachers.map((oneStaff) => (
+                  <option key={oneStaff._id} value={oneStaff._id}>
+                    {oneStaff.name}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="room">Room:</label>
+              <select
+                value={formData.room}
+                onChange={handleChange}
+                name="room"
+                id="room"
+                required
+              >
+                <option value="">Select a room</option>
+                {rooms.map((oneRoom) => (
+                  <option key={oneRoom._id} value={oneRoom._id}>
+                    {oneRoom.name}
+                  </option>
+                ))}
+              </select>
+
+              <button>Add</button>
+              <button type="button" onClick={handleCancel}>
+                Cancel
+              </button>
+            </form>
+          ) : null}
 
           {periods.length === 0 ? (
             <p>This time sheet has no periods yet.</p>
