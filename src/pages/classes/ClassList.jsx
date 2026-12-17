@@ -129,7 +129,7 @@ function ClassList() {
         <button>Add Class</button>
       </form>
 
-      {classes.length === 0 ? <p>No classes yet.</p> : null}
+      {classes.length === 0 ? <p>No classes </p> : null}
 
       {classes.map((oneClass) => (
         <div key={oneClass._id}>

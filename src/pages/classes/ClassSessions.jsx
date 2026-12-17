@@ -2,7 +2,12 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router";
 import { getClassById } from "../../services/classService";
 import { getAllPeriods } from "../../services/periodService";
-import { getAllSessions, createSession } from "../../services/sessionService";
+import {
+  getAllSessions,
+  createSession,
+  updateSession,
+  deleteSession,
+} from "../../services/sessionService";
 import { getAllSubjects } from "../../services/subjectService";
 import { getAllStaff } from "../../services/staffService";
 import { getAllRooms } from "../../services/roomService";
@@ -16,6 +21,7 @@ function ClassSessions() {
   const [staff, setStaff] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({
     day: "",
     period: "",
@@ -80,6 +86,20 @@ function ClassSessions() {
       staff: "",
       room: oneClass.homeRoom._id,
     });
+    setEditingId(null);
+    setError("");
+    setShowForm(true);
+  }
+
+  function handleEdit(oneSession) {
+    setFormData({
+      day: oneSession.day,
+      period: oneSession.period._id,
+      subject: oneSession.subject._id,
+      staff: oneSession.staff._id,
+      room: oneSession.room._id,
+    });
+    setEditingId(oneSession._id);
     setError("");
     setShowForm(true);
   }
@@ -108,6 +128,7 @@ function ClassSessions() {
   function isSlotTaken() {
     for (let oneSession of sessions) {
       if (
+        oneSession._id !== editingId &&
         oneSession.day === formData.day &&
         oneSession.period._id === formData.period
       ) {
@@ -127,14 +148,38 @@ function ClassSessions() {
     }
 
     try {
-      await createSession({
+      const sessionData = {
         class: classId,
         day: formData.day,
         period: formData.period,
         subject: formData.subject,
         staff: formData.staff,
         room: formData.room,
-      });
+      };
+
+      if (editingId) {
+        await updateSession(editingId, sessionData);
+      } else {
+        await createSession(sessionData);
+      }
+
+      setError("");
+      setShowForm(false);
+      loadTimetable();
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
+  async function handleDelete(oneSession) {
+    if (
+      !window.confirm(`Delete ${oneSession.subject.name} on ${oneSession.day}?`)
+    ) {
+      return;
+    }
+
+    try {
+      await deleteSession(oneSession._id);
       setError("");
       setShowForm(false);
       loadTimetable();
@@ -157,6 +202,7 @@ function ClassSessions() {
     for (let onePeriod of periods) {
       if (onePeriod._id === formData.period) {
         return (
+          oneSession._id !== editingId &&
           oneSession.day === formData.day &&
           oneSession.period.startTime < onePeriod.endTime &&
           oneSession.period.endTime > onePeriod.startTime
@@ -220,12 +266,28 @@ function ClassSessions() {
             <br />
             {oneSession.staff.name}
             <br />
+            <button onClick={() => handleEdit(oneSession)}>Edit</button>
+            <button onClick={() => handleDelete(oneSession)}>Delete</button>
           </>
         );
       }
     }
 
     return null;
+  }
+
+  function showHomeroom() {
+    if (!oneClass.homeroomTeacher) {
+      return null;
+    }
+
+    return (
+      <>
+        {oneClass.homeroomTeacher.name}
+        <br />
+        {oneClass.homeRoom.name}
+      </>
+    );
   }
 
   return (
@@ -349,7 +411,7 @@ function ClassSessions() {
                 ))}
               </select>
 
-              <button>Add</button>
+              <button>{editingId ? "Save" : "Add"}</button>
               <button type="button" onClick={handleCancel}>
                 Cancel
               </button>
@@ -380,7 +442,9 @@ function ClassSessions() {
                     <td>{day}</td>
                     {periods.map((onePeriod) => (
                       <td key={onePeriod._id}>
-                        {showCell(day, onePeriod._id)}
+                        {onePeriod.kind === "Homeroom"
+                          ? showHomeroom()
+                          : showCell(day, onePeriod._id)}
                       </td>
                     ))}
                   </tr>
