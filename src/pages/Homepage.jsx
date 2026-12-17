@@ -13,6 +13,7 @@ import {
   deleteFloor,
 } from "../services/floorService";
 import { getSettings } from "../services/settingService";
+import { getAllSessions } from "../services/sessionService";
 
 const SNAP_DISTANCE = 20;
 const MARKER_INSET = 80;
@@ -51,10 +52,6 @@ function getNamePosition(room) {
   if (room.rotation === 180) return { x: rightSide, y: topSide };
   if (room.rotation === 270) return { x: rightSide, y: bottomSide };
   return { x: leftSide, y: bottomSide };
-}
-
-function isRoomActive() {
-  return false;
 }
 
 function getMarkerPosition(room) {
@@ -140,6 +137,8 @@ function Homepage({ user }) {
   const [editingFloorId, setEditingFloorId] = useState(null);
   const [showFloorForm, setShowFloorForm] = useState(false);
   const [showRoomForm, setShowRoomForm] = useState(false);
+  const [sessions, setSessions] = useState([]);
+  const [hoveredRoom, setHoveredRoom] = useState(null);
 
   const rooms = isEditing ? draftRooms : savedRooms;
   const selectedRoom = draftRooms.find((room) => room._id === selectedId);
@@ -167,11 +166,43 @@ function Homepage({ user }) {
     setBuildingHeight(response.buildingHeight);
   }
 
+  async function loadSessions() {
+    const allSessions = await getAllSessions();
+    const now = new Date();
+    const today = now.toLocaleDateString("en-US", { weekday: "long" });
+    const time = now.toTimeString().slice(0, 5);
+
+    const activeSessions = allSessions.filter(
+      (oneSession) =>
+        oneSession.day === today &&
+        oneSession.period.startTime <= time &&
+        oneSession.period.endTime > time,
+    );
+    setSessions(activeSessions);
+  }
+
   useEffect(() => {
     loadRooms();
     loadFloors();
     loadSettings();
+    loadSessions();
+
+    const timer = setInterval(loadSessions, 60000);
+
+    return () => clearInterval(timer);
   }, []);
+
+  function getRoomSession(roomId) {
+    for (let oneSession of sessions) {
+      if (oneSession.room && oneSession.room._id === roomId) {
+        return oneSession;
+      }
+    }
+
+    return null;
+  }
+
+  const hoveredSession = hoveredRoom ? getRoomSession(hoveredRoom._id) : null;
 
   function getMousePosition(event) {
     const svg = svgRef.current;
@@ -692,7 +723,11 @@ function Homepage({ user }) {
             const markerPosition = getMarkerPosition(oneRoom);
 
             return (
-              <g key={oneRoom._id}>
+              <g
+                key={oneRoom._id}
+                onMouseEnter={() => setHoveredRoom(oneRoom)}
+                onMouseLeave={() => setHoveredRoom(null)}
+              >
                 {oneRoom.type === "circle" ? (
                   <circle
                     cx={oneRoom.x + oneRoom.width / 2}
@@ -769,7 +804,7 @@ function Homepage({ user }) {
                 >
                   {oneRoom.name}
                 </text>
-                {isRoomActive(oneRoom) ? (
+                {getRoomSession(oneRoom._id) ? (
                   <g className="pulse-marker">
                     <circle
                       className="pulse-ring"
@@ -789,6 +824,20 @@ function Homepage({ user }) {
             );
           })}
         </svg>
+
+        {hoveredSession && !isEditing ? (
+          <div className="map-info">
+            <p>
+              <b>Class:</b> {hoveredSession.class.name}
+            </p>
+            <p>
+              <b>Subject:</b> {hoveredSession.subject.name}
+            </p>
+            <p>
+              <b>Teacher:</b> {hoveredSession.staff.name}
+            </p>
+          </div>
+        ) : null}
 
         {isEditing && selectedRoom ? (
           <div className="side-panel">

@@ -177,6 +177,20 @@ function ClassSessions() {
     return null;
   }
 
+  function getRoomClass(roomId) {
+    for (let oneSession of schoolSessions) {
+      if (
+        oneSession.room &&
+        oneSession.room._id === roomId &&
+        isSameTime(oneSession)
+      ) {
+        return oneSession.class.name;
+      }
+    }
+
+    return null;
+  }
+
   const subjectTeachers = staff.filter((oneStaff) => teachesSubject(oneStaff));
 
   const freeTeachers = subjectTeachers.filter(
@@ -186,6 +200,10 @@ function ClassSessions() {
   const busyTeachers = subjectTeachers.filter((oneStaff) =>
     getBusyClass(oneStaff),
   );
+
+  const freeRooms = rooms.filter((oneRoom) => !getRoomClass(oneRoom._id));
+
+  const busyRooms = rooms.filter((oneRoom) => getRoomClass(oneRoom._id));
 
   const lessonPeriods = periods.filter(
     (onePeriod) => onePeriod.kind === "Class",
@@ -306,16 +324,27 @@ function ClassSessions() {
 
               <label htmlFor="room">Room:</label>
               <select
-                value={formData.room}
+                value={getRoomClass(formData.room) ? "" : formData.room}
                 onChange={handleChange}
                 name="room"
                 id="room"
                 required
               >
                 <option value="">Select a room</option>
-                {rooms.map((oneRoom) => (
+                {freeRooms.map((oneRoom) => (
                   <option key={oneRoom._id} value={oneRoom._id}>
                     {oneRoom.name}
+                  </option>
+                ))}
+                {busyRooms.length > 0 ? <hr /> : null}
+                {busyRooms.map((oneRoom) => (
+                  <option
+                    key={oneRoom._id}
+                    value={oneRoom._id}
+                    className="busy"
+                    disabled
+                  >
+                    {oneRoom.name} (AT {getRoomClass(oneRoom._id)})
                   </option>
                 ))}
               </select>
