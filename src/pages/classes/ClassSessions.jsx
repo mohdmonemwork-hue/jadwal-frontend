@@ -11,6 +11,7 @@ import {
 import { getAllSubjects } from "../../services/subjectService";
 import { getAllStaff } from "../../services/staffService";
 import { getAllRooms } from "../../services/roomService";
+import Timetable from "../../components/Timetable";
 
 function ClassSessions() {
   const [oneClass, setOneClass] = useState(null);
@@ -255,41 +256,6 @@ function ClassSessions() {
     (onePeriod) => onePeriod.kind === "Class",
   );
 
-  function showCell(day, periodId) {
-    for (let oneSession of sessions) {
-      if (oneSession.day === day && oneSession.period._id === periodId) {
-        return (
-          <>
-            {oneSession.subject.name}
-            <br />
-            {oneSession.room.name}
-            <br />
-            {oneSession.staff.name}
-            <br />
-            <button onClick={() => handleEdit(oneSession)}>Edit</button>
-            <button onClick={() => handleDelete(oneSession)}>Delete</button>
-          </>
-        );
-      }
-    }
-
-    return null;
-  }
-
-  function showHomeroom() {
-    if (!oneClass.homeroomTeacher) {
-      return null;
-    }
-
-    return (
-      <>
-        {oneClass.homeroomTeacher.name}
-        <br />
-        {oneClass.homeRoom.name}
-      </>
-    );
-  }
-
   return (
     <div className="page class-sessions">
       <h1>Timetable</h1>
@@ -421,36 +387,16 @@ function ClassSessions() {
           {periods.length === 0 ? (
             <p> no periods yet</p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Day</th>
-                  {periods.map((onePeriod) => (
-                    <th key={onePeriod._id}>
-                      {onePeriod.kind === "Class"
-                        ? `P${onePeriod.number}`
-                        : onePeriod.name}
-                      <br />
-                      {onePeriod.startTime}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {days.map((day) => (
-                  <tr key={day}>
-                    <td>{day}</td>
-                    {periods.map((onePeriod) => (
-                      <td key={onePeriod._id}>
-                        {onePeriod.kind === "Homeroom"
-                          ? showHomeroom()
-                          : showCell(day, onePeriod._id)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Timetable
+              periods={periods}
+              sessions={sessions}
+              homeroomName={
+                oneClass.homeroomTeacher ? oneClass.homeroomTeacher.name : null
+              }
+              homeroomRoom={oneClass.homeRoom.name}
+              handleEdit={handleEdit}
+              handleDelete={handleDelete}
+            />
           )}
         </>
       ) : null}
