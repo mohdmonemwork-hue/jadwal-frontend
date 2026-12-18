@@ -62,6 +62,41 @@ function ClassList() {
     }
   }
 
+  function getRoomClass(roomId) {
+    for (let oneClass of classes) {
+      if (oneClass.homeRoom && oneClass.homeRoom._id === roomId) {
+        return oneClass.name;
+      }
+    }
+
+    return null;
+  }
+
+  function getTeacherClass(staffId) {
+    for (let oneClass of classes) {
+      if (
+        oneClass.homeroomTeacher &&
+        oneClass.homeroomTeacher._id === staffId
+      ) {
+        return oneClass.name;
+      }
+    }
+
+    return null;
+  }
+
+  const freeRooms = rooms.filter((oneRoom) => !getRoomClass(oneRoom._id));
+
+  const takenRooms = rooms.filter((oneRoom) => getRoomClass(oneRoom._id));
+
+  const freeTeachers = staff.filter(
+    (oneStaff) => !getTeacherClass(oneStaff._id),
+  );
+
+  const takenTeachers = staff.filter((oneStaff) =>
+    getTeacherClass(oneStaff._id),
+  );
+
   return (
     <div className="page class-list">
       <h1>Classes</h1>
@@ -88,9 +123,20 @@ function ClassList() {
           required
         >
           <option value="">Select a room</option>
-          {rooms.map((oneRoom) => (
+          {freeRooms.map((oneRoom) => (
             <option key={oneRoom._id} value={oneRoom._id}>
               {oneRoom.name}
+            </option>
+          ))}
+          {takenRooms.length > 0 ? <hr /> : null}
+          {takenRooms.map((oneRoom) => (
+            <option
+              key={oneRoom._id}
+              value={oneRoom._id}
+              className="busy"
+              disabled
+            >
+              {oneRoom.name} (home room of {getRoomClass(oneRoom._id)})
             </option>
           ))}
         </select>
@@ -103,9 +149,20 @@ function ClassList() {
           id="homeroomTeacher"
         >
           <option value="">None</option>
-          {staff.map((oneStaff) => (
+          {freeTeachers.map((oneStaff) => (
             <option key={oneStaff._id} value={oneStaff._id}>
               {oneStaff.name}
+            </option>
+          ))}
+          {takenTeachers.length > 0 ? <hr /> : null}
+          {takenTeachers.map((oneStaff) => (
+            <option
+              key={oneStaff._id}
+              value={oneStaff._id}
+              className="busy"
+              disabled
+            >
+              {oneStaff.name} (homeroom of {getTeacherClass(oneStaff._id)})
             </option>
           ))}
         </select>
@@ -134,6 +191,14 @@ function ClassList() {
       {classes.map((oneClass) => (
         <div key={oneClass._id}>
           <h2>{oneClass.name}</h2>
+          <p>
+            <b>Home Room:</b> {oneClass.homeRoom.name}
+          </p>
+          {oneClass.homeroomTeacher ? (
+            <p>
+              <b>Homeroom Teacher:</b> {oneClass.homeroomTeacher.name}
+            </p>
+          ) : null}
           <Link to={`/classes/${oneClass._id}`}>Class Details</Link>
         </div>
       ))}
