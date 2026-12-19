@@ -14,6 +14,7 @@ function Navbar({ user, handleLogout }) {
           <Link to="/timesheets">Time Sheets</Link>
           <Link to="/settings">Settings</Link>
           <Link to="/duties">Duties</Link>
+          <Link to="/absences">Absences</Link>
           <button onClick={handleLogout}>Sign Out</button>
         </>
       ) : (

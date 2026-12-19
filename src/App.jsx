@@ -16,6 +16,7 @@ import ClassList from "./pages/classes/ClassList";
 import ClassDetails from "./pages/classes/ClassDetails";
 import DutyList from "./pages/duties/DutyList";
 import ClassSessions from "./pages/classes/ClassSessions";
+import AbsenceList from "./pages/absences/AbsenceList";
 
 function App() {
   function getUserFromToken() {
@@ -86,6 +87,11 @@ function App() {
         />
 
         <Route path="/duties" element={<DutyList user={user} />} />
+
+        <Route
+          path="/absences"
+          element={user ? <AbsenceList /> : <Navigate to="/sign-in" />}
+        />
       </Routes>
     </div>
   );
