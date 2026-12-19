@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router";
 import {
+  getAllClasses,
   getClassById,
   updateClass,
   deleteClass,
@@ -8,9 +9,15 @@ import {
 import { getAllRooms } from "../../services/roomService";
 import { getAllStaff } from "../../services/staffService";
 import { getAllTimeSheets } from "../../services/timeSheetService";
+import { getAllPeriods } from "../../services/periodService";
+import { getAllSessions } from "../../services/sessionService";
+import Timetable from "../../components/Timetable";
 
 function ClassDetails() {
   const [oneClass, setOneClass] = useState(null);
+  const [classes, setClasses] = useState([]);
+  const [periods, setPeriods] = useState([]);
+  const [sessions, setSessions] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [staff, setStaff] = useState([]);
   const [timeSheets, setTimeSheets] = useState([]);
@@ -39,6 +46,31 @@ function ClassDetails() {
 
     const allTimeSheets = await getAllTimeSheets();
     setTimeSheets(allTimeSheets);
+
+    const allClasses = await getAllClasses();
+    setClasses(allClasses);
+
+    const allPeriods = await getAllPeriods();
+    const classPeriods = [];
+
+    for (let onePeriod of allPeriods) {
+      if (onePeriod.timeSheet === response.timeSheet._id) {
+        classPeriods.push(onePeriod);
+      }
+    }
+
+    setPeriods(classPeriods);
+
+    const allSessions = await getAllSessions();
+    const classSessions = [];
+
+    for (let oneSession of allSessions) {
+      if (oneSession.class._id === classId) {
+        classSessions.push(oneSession);
+      }
+    }
+
+    setSessions(classSessions);
   }
 
   useEffect(() => {
@@ -91,6 +123,46 @@ function ClassDetails() {
     }
   }
 
+  function getRoomClass(roomId) {
+    for (let otherClass of classes) {
+      if (
+        otherClass._id !== classId &&
+        otherClass.homeRoom &&
+        otherClass.homeRoom._id === roomId
+      ) {
+        return otherClass.name;
+      }
+    }
+
+    return null;
+  }
+
+  function getTeacherClass(staffId) {
+    for (let otherClass of classes) {
+      if (
+        otherClass._id !== classId &&
+        otherClass.homeroomTeacher &&
+        otherClass.homeroomTeacher._id === staffId
+      ) {
+        return otherClass.name;
+      }
+    }
+
+    return null;
+  }
+
+  const freeRooms = rooms.filter((oneRoom) => !getRoomClass(oneRoom._id));
+
+  const takenRooms = rooms.filter((oneRoom) => getRoomClass(oneRoom._id));
+
+  const freeTeachers = staff.filter(
+    (oneStaff) => !getTeacherClass(oneStaff._id),
+  );
+
+  const takenTeachers = staff.filter((oneStaff) =>
+    getTeacherClass(oneStaff._id),
+  );
+
   return (
     <div className="page class-details">
       <h1>Class Details</h1>
@@ -119,9 +191,20 @@ function ClassDetails() {
                 required
               >
                 <option value="">Select a room</option>
-                {rooms.map((oneRoom) => (
+                {freeRooms.map((oneRoom) => (
                   <option key={oneRoom._id} value={oneRoom._id}>
                     {oneRoom.name}
+                  </option>
+                ))}
+                {takenRooms.length > 0 ? <hr /> : null}
+                {takenRooms.map((oneRoom) => (
+                  <option
+                    key={oneRoom._id}
+                    value={oneRoom._id}
+                    className="busy"
+                    disabled
+                  >
+                    {oneRoom.name} (home room of {getRoomClass(oneRoom._id)})
                   </option>
                 ))}
               </select>
@@ -134,9 +217,21 @@ function ClassDetails() {
                 id="homeroomTeacher"
               >
                 <option value="">None</option>
-                {staff.map((oneStaff) => (
+                {freeTeachers.map((oneStaff) => (
                   <option key={oneStaff._id} value={oneStaff._id}>
                     {oneStaff.name}
+                  </option>
+                ))}
+                {takenTeachers.length > 0 ? <hr /> : null}
+                {takenTeachers.map((oneStaff) => (
+                  <option
+                    key={oneStaff._id}
+                    value={oneStaff._id}
+                    className="busy"
+                    disabled
+                  >
+                    {oneStaff.name} (homeroom of {getTeacherClass(oneStaff._id)}
+                    )
                   </option>
                 ))}
               </select>
@@ -178,6 +273,21 @@ function ClassDetails() {
                 <b>Time Sheet:</b> {oneClass.timeSheet.name}
               </p>
               <h3>Timetable</h3>
+
+              {periods.length === 0 ? (
+                <p> no periods yet</p>
+              ) : (
+                <Timetable
+                  periods={periods}
+                  sessions={sessions}
+                  homeroomName={
+                    oneClass.homeroomTeacher
+                      ? oneClass.homeroomTeacher.name
+                      : null
+                  }
+                  homeroomRoom={oneClass.homeRoom.name}
+                />
+              )}
 
               <button onClick={() => navigate(`/classes/${classId}/sessions`)}>
                 Manage Timetable

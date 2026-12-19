@@ -33,6 +33,8 @@ function Timetable({
           <>
             {oneSession.subject.name}
             <br />
+            {oneSession.class.name}
+            <br />
             {oneSession.room.name}
             <br />
             {oneSession.staff.name}
