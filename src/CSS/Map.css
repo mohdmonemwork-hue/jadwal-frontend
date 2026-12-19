@@ -131,3 +131,10 @@
   background: white;
   pointer-events: none;
 }
+.duty .pulse-dot {
+  fill: rgb(59, 130, 246);
+}
+
+.duty .pulse-ring {
+  fill: rgba(59, 130, 246, 0.7);
+}

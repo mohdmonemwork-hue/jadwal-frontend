@@ -1,9 +1,15 @@
 import { useState, useEffect } from "react";
-import { getAllDuties, createDuty } from "../../services/dutyService";
+import {
+  getAllDuties,
+  createDuty,
+  updateDuty,
+  deleteDuty,
+} from "../../services/dutyService";
 import { getAllPeriods } from "../../services/periodService";
 import { getAllTimeSheets } from "../../services/timeSheetService";
 import { getAllRooms } from "../../services/roomService";
 import { getAllStaff } from "../../services/staffService";
+import { getAllSessions } from "../../services/sessionService";
 
 function DutyList({ user }) {
   const [duties, setDuties] = useState([]);
@@ -11,6 +17,8 @@ function DutyList({ user }) {
   const [timeSheets, setTimeSheets] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [staff, setStaff] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({
     day: "",
     period: "",
@@ -36,6 +44,9 @@ function DutyList({ user }) {
 
     const allStaff = await getAllStaff();
     setStaff(allStaff);
+
+    const allSessions = await getAllSessions();
+    setSessions(allSessions);
   }
 
   useEffect(() => {
@@ -44,6 +55,14 @@ function DutyList({ user }) {
 
   function handleChange(event) {
     setFormData({ ...formData, [event.target.name]: event.target.value });
+  }
+
+  function handleTimeChange(event) {
+    setFormData({
+      ...formData,
+      [event.target.name]: event.target.value,
+      staff: [],
+    });
   }
 
   function isStaffChecked(staffId) {
@@ -81,18 +100,106 @@ function DutyList({ user }) {
     }
 
     try {
-      await createDuty(formData);
-      setFormData({
-        day: "",
-        period: "",
-        room: "",
-        staff: [],
-      });
-      setError("");
+      if (editingId) {
+        await updateDuty(editingId, formData);
+      } else {
+        await createDuty(formData);
+      }
+
+      clearForm();
       loadDuties();
     } catch (err) {
       setError(err.response.data.message);
     }
+  }
+
+  function clearForm() {
+    setFormData({
+      day: "",
+      period: "",
+      room: "",
+      staff: [],
+    });
+    setEditingId(null);
+    setError("");
+  }
+
+  function handleEdit(oneDuty) {
+    const dutyStaff = [];
+
+    for (let oneStaff of oneDuty.staff) {
+      dutyStaff.push(oneStaff._id);
+    }
+
+    setFormData({
+      day: oneDuty.day,
+      period: oneDuty.period._id,
+      room: oneDuty.room._id,
+      staff: dutyStaff,
+    });
+    setEditingId(oneDuty._id);
+    setError("");
+  }
+
+  async function handleDelete(oneDuty) {
+    if (!window.confirm(`Delete ${oneDuty.room.name} on ${oneDuty.day}?`)) {
+      return;
+    }
+
+    try {
+      await deleteDuty(oneDuty._id);
+      clearForm();
+      loadDuties();
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
+  function isSameTime(day, startTime, endTime) {
+    for (let onePeriod of periods) {
+      if (onePeriod._id === formData.period) {
+        return (
+          day === formData.day &&
+          startTime < onePeriod.endTime &&
+          endTime > onePeriod.startTime
+        );
+      }
+    }
+
+    return false;
+  }
+
+  function getBusyPlace(oneStaff) {
+    for (let oneSession of sessions) {
+      if (
+        oneSession.staff._id === oneStaff._id &&
+        isSameTime(
+          oneSession.day,
+          oneSession.period.startTime,
+          oneSession.period.endTime,
+        )
+      ) {
+        return "AT " + oneSession.class.name;
+      }
+    }
+
+    for (let oneDuty of duties) {
+      for (let dutyStaff of oneDuty.staff) {
+        if (
+          oneDuty._id !== editingId &&
+          dutyStaff._id === oneStaff._id &&
+          isSameTime(
+            oneDuty.day,
+            oneDuty.period.startTime,
+            oneDuty.period.endTime,
+          )
+        ) {
+          return "duty at " + oneDuty.room.name;
+        }
+      }
+    }
+
+    return null;
   }
 
   function getTimeSheetName(timeSheetId) {
@@ -153,6 +260,10 @@ function DutyList({ user }) {
     return names;
   }
 
+  const freeStaff = staff.filter((oneStaff) => !getBusyPlace(oneStaff));
+
+  const busyStaff = staff.filter((oneStaff) => getBusyPlace(oneStaff));
+
   const breakPeriods = periods.filter(
     (onePeriod) => onePeriod.kind === "Break",
   );
@@ -167,7 +278,7 @@ function DutyList({ user }) {
           <label htmlFor="day">Day:</label>
           <select
             value={formData.day}
-            onChange={handleChange}
+            onChange={handleTimeChange}
             name="day"
             id="day"
             required
@@ -183,7 +294,7 @@ function DutyList({ user }) {
           <label htmlFor="period">Break:</label>
           <select
             value={formData.period}
-            onChange={handleChange}
+            onChange={handleTimeChange}
             name="period"
             id="period"
             required
@@ -214,7 +325,7 @@ function DutyList({ user }) {
           </select>
 
           <p>Teachers:</p>
-          {staff.map((oneStaff) => (
+          {freeStaff.map((oneStaff) => (
             <label key={oneStaff._id}>
               <input
                 type="checkbox"
@@ -225,8 +336,20 @@ function DutyList({ user }) {
               {oneStaff.name}
             </label>
           ))}
+          {busyStaff.length > 0 ? <hr /> : null}
+          {busyStaff.map((oneStaff) => (
+            <label key={oneStaff._id} className="busy">
+              <input type="checkbox" value={oneStaff._id} disabled />
+              {oneStaff.name} ({getBusyPlace(oneStaff)})
+            </label>
+          ))}
 
-          <button>Add Duty</button>
+          <button>{editingId ? "Save" : "Add Duty"}</button>
+          {editingId ? (
+            <button type="button" onClick={clearForm}>
+              Cancel
+            </button>
+          ) : null}
         </form>
       ) : null}
 
@@ -245,6 +368,14 @@ function DutyList({ user }) {
               {getBreakDuties(day, onePeriod._id).map((oneDuty) => (
                 <p key={oneDuty._id}>
                   <b>{oneDuty.room.name}:</b> {getTeacherNames(oneDuty)}
+                  {user ? (
+                    <>
+                      <button onClick={() => handleEdit(oneDuty)}>Edit</button>
+                      <button onClick={() => handleDelete(oneDuty)}>
+                        Delete
+                      </button>
+                    </>
+                  ) : null}
                 </p>
               ))}
             </div>

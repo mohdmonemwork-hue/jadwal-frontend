@@ -14,6 +14,7 @@ import {
 } from "../services/floorService";
 import { getSettings } from "../services/settingService";
 import { getAllSessions } from "../services/sessionService";
+import { getAllDuties } from "../services/dutyService";
 
 const SNAP_DISTANCE = 20;
 const MARKER_INSET = 80;
@@ -138,6 +139,7 @@ function Homepage({ user }) {
   const [showFloorForm, setShowFloorForm] = useState(false);
   const [showRoomForm, setShowRoomForm] = useState(false);
   const [sessions, setSessions] = useState([]);
+  const [duties, setDuties] = useState([]);
   const [hoveredRoom, setHoveredRoom] = useState(null);
 
   const rooms = isEditing ? draftRooms : savedRooms;
@@ -181,15 +183,35 @@ function Homepage({ user }) {
     setSessions(activeSessions);
   }
 
+  async function loadDuties() {
+    const allDuties = await getAllDuties();
+    const now = new Date();
+    const today = now.toLocaleDateString("en-US", { weekday: "long" });
+    const time = now.toTimeString().slice(0, 5);
+
+    const activeDuties = allDuties.filter(
+      (oneDuty) =>
+        oneDuty.day === today &&
+        oneDuty.period.startTime <= time &&
+        oneDuty.period.endTime > time,
+    );
+    setDuties(activeDuties);
+  }
+
   useEffect(() => {
     loadRooms();
     loadFloors();
     loadSettings();
     loadSessions();
+    loadDuties();
 
     const timer = setInterval(loadSessions, 60000);
+    const dutyTimer = setInterval(loadDuties, 60000);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      clearInterval(dutyTimer);
+    };
   }, []);
 
   function getRoomSession(roomId) {
@@ -202,7 +224,32 @@ function Homepage({ user }) {
     return null;
   }
 
+  function getRoomDuty(roomId) {
+    for (let oneDuty of duties) {
+      if (oneDuty.room && oneDuty.room._id === roomId) {
+        return oneDuty;
+      }
+    }
+
+    return null;
+  }
+
+  function getTeacherNames(oneDuty) {
+    let names = "";
+
+    for (let oneStaff of oneDuty.staff) {
+      if (names !== "") {
+        names = names + ", ";
+      }
+
+      names = names + oneStaff.name;
+    }
+
+    return names;
+  }
+
   const hoveredSession = hoveredRoom ? getRoomSession(hoveredRoom._id) : null;
+  const hoveredDuty = hoveredRoom ? getRoomDuty(hoveredRoom._id) : null;
 
   function getMousePosition(event) {
     const svg = svgRef.current;
@@ -804,8 +851,14 @@ function Homepage({ user }) {
                 >
                   {oneRoom.name}
                 </text>
-                {getRoomSession(oneRoom._id) ? (
-                  <g className="pulse-marker">
+                {getRoomSession(oneRoom._id) || getRoomDuty(oneRoom._id) ? (
+                  <g
+                    className={
+                      getRoomSession(oneRoom._id)
+                        ? "pulse-marker"
+                        : "pulse-marker duty"
+                    }
+                  >
                     <circle
                       className="pulse-ring"
                       cx={markerPosition.x}
@@ -835,6 +888,18 @@ function Homepage({ user }) {
             </p>
             <p>
               <b>Teacher:</b> {hoveredSession.staff.name}
+            </p>
+          </div>
+        ) : null}
+
+        {hoveredDuty && !isEditing ? (
+          <div className="map-info">
+            <p>
+              <b>Duty:</b> {hoveredDuty.period.name} (
+              {hoveredDuty.period.startTime}-{hoveredDuty.period.endTime})
+            </p>
+            <p>
+              <b>Teachers:</b> {getTeacherNames(hoveredDuty)}
             </p>
           </div>
         ) : null}
