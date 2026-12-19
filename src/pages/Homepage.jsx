@@ -15,6 +15,7 @@ import {
 import { getSettings } from "../services/settingService";
 import { getAllSessions } from "../services/sessionService";
 import { getAllDuties } from "../services/dutyService";
+import { getAllCovers } from "../services/coverService";
 
 const SNAP_DISTANCE = 20;
 const MARKER_INSET = 80;
@@ -140,6 +141,7 @@ function Homepage({ user }) {
   const [showRoomForm, setShowRoomForm] = useState(false);
   const [sessions, setSessions] = useState([]);
   const [duties, setDuties] = useState([]);
+  const [covers, setCovers] = useState([]);
   const [hoveredRoom, setHoveredRoom] = useState(null);
 
   const rooms = isEditing ? draftRooms : savedRooms;
@@ -181,6 +183,17 @@ function Homepage({ user }) {
         oneSession.period.endTime > time,
     );
     setSessions(activeSessions);
+
+    const allCovers = await getAllCovers();
+    const todayCovers = [];
+
+    for (let oneCover of allCovers) {
+      if (oneCover.absence.date === now.toLocaleDateString("en-CA")) {
+        todayCovers.push(oneCover);
+      }
+    }
+
+    setCovers(todayCovers);
   }
 
   async function loadDuties() {
@@ -228,6 +241,16 @@ function Homepage({ user }) {
     for (let oneDuty of duties) {
       if (oneDuty.room && oneDuty.room._id === roomId) {
         return oneDuty;
+      }
+    }
+
+    return null;
+  }
+
+  function getCover(sessionId) {
+    for (let oneCover of covers) {
+      if (oneCover.session._id === sessionId) {
+        return oneCover;
       }
     }
 
@@ -887,7 +910,10 @@ function Homepage({ user }) {
               <b>Subject:</b> {hoveredSession.subject.name}
             </p>
             <p>
-              <b>Teacher:</b> {hoveredSession.staff.name}
+              <b>Teacher:</b>{" "}
+              {getCover(hoveredSession._id)
+                ? `${getCover(hoveredSession._id).substitute.name} (cover for ${hoveredSession.staff.name})`
+                : hoveredSession.staff.name}
             </p>
           </div>
         ) : null}

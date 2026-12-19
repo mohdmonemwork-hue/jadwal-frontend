@@ -11,6 +11,7 @@ import {
 import { getAllSubjects } from "../../services/subjectService";
 import { getAllStaff } from "../../services/staffService";
 import { getAllRooms } from "../../services/roomService";
+import { getAllCovers } from "../../services/coverService";
 import Timetable from "../../components/Timetable";
 
 function ClassSessions() {
@@ -21,6 +22,7 @@ function ClassSessions() {
   const [subjects, setSubjects] = useState([]);
   const [staff, setStaff] = useState([]);
   const [rooms, setRooms] = useState([]);
+  const [covers, setCovers] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({
@@ -73,6 +75,17 @@ function ClassSessions() {
 
     const allRooms = await getAllRooms();
     setRooms(allRooms);
+
+    const allCovers = await getAllCovers();
+    const todayCovers = [];
+
+    for (let oneCover of allCovers) {
+      if (oneCover.absence.date === new Date().toLocaleDateString("en-CA")) {
+        todayCovers.push(oneCover);
+      }
+    }
+
+    setCovers(todayCovers);
   }
 
   useEffect(() => {
@@ -396,6 +409,7 @@ function ClassSessions() {
               homeroomRoom={oneClass.homeRoom.name}
               handleEdit={handleEdit}
               handleDelete={handleDelete}
+              covers={covers}
             />
           )}
         </>

@@ -5,6 +5,7 @@ function Timetable({
   homeroomRoom,
   handleEdit,
   handleDelete,
+  covers,
 }) {
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"];
 
@@ -22,6 +23,16 @@ function Timetable({
     );
   }
 
+  function getCover(sessionId) {
+    for (let oneCover of covers) {
+      if (oneCover.session._id === sessionId) {
+        return oneCover;
+      }
+    }
+
+    return null;
+  }
+
   function showCell(day, onePeriod) {
     for (let oneSession of sessions) {
       if (
@@ -37,7 +48,9 @@ function Timetable({
             <br />
             {oneSession.room.name}
             <br />
-            {oneSession.staff.name}
+            {getCover(oneSession._id)
+              ? `${oneSession.staff.name} (absent) → ${getCover(oneSession._id).substitute.name}`
+              : oneSession.staff.name}
             <br />
             {handleEdit ? (
               <>

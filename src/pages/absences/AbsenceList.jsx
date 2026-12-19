@@ -7,12 +7,23 @@ import {
 import { getAllStaff } from "../../services/staffService";
 import { getAllSessions } from "../../services/sessionService";
 import { getAllPeriods } from "../../services/periodService";
+import {
+  getAllCovers,
+  createCover,
+  updateCover,
+  deleteCover,
+} from "../../services/coverService";
+import { getAllDuties } from "../../services/dutyService";
 
 function AbsenceList() {
   const [absences, setAbsences] = useState([]);
   const [staff, setStaff] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [periods, setPeriods] = useState([]);
+  const [covers, setCovers] = useState([]);
+  const [duties, setDuties] = useState([]);
+  const [substitutes, setSubstitutes] = useState({});
+  const [changingId, setChangingId] = useState(null);
   const [formData, setFormData] = useState({ staff: "" });
   const [error, setError] = useState("");
 
@@ -40,6 +51,20 @@ function AbsenceList() {
 
     const allPeriods = await getAllPeriods();
     setPeriods(allPeriods);
+
+    const allCovers = await getAllCovers();
+    const todayCovers = [];
+
+    for (let oneCover of allCovers) {
+      if (oneCover.absence.date === today) {
+        todayCovers.push(oneCover);
+      }
+    }
+
+    setCovers(todayCovers);
+
+    const allDuties = await getAllDuties();
+    setDuties(allDuties);
   }
 
   useEffect(() => {
@@ -74,6 +99,144 @@ function AbsenceList() {
     } catch (err) {
       setError(err.response.data.message);
     }
+  }
+
+  function handleSubstituteChange(event) {
+    setSubstitutes({ ...substitutes, [event.target.name]: event.target.value });
+  }
+
+  function getCover(oneAbsence, oneSession) {
+    for (let oneCover of covers) {
+      if (
+        oneCover.absence._id === oneAbsence._id &&
+        oneCover.session._id === oneSession._id
+      ) {
+        return oneCover;
+      }
+    }
+
+    return null;
+  }
+
+  function handleChangeClick(oneCover, oneSession) {
+    setSubstitutes({
+      ...substitutes,
+      [oneSession._id]: oneCover.substitute._id,
+    });
+    setChangingId(oneSession._id);
+  }
+
+  async function handleSaveCover(oneAbsence, oneSession) {
+    if (!substitutes[oneSession._id]) {
+      setError("Pick a substitute");
+      return;
+    }
+
+    const coverData = {
+      absence: oneAbsence._id,
+      session: oneSession._id,
+      substitute: substitutes[oneSession._id],
+    };
+
+    try {
+      const oneCover = getCover(oneAbsence, oneSession);
+
+      if (oneCover) {
+        await updateCover(oneCover._id, coverData);
+      } else {
+        await createCover(coverData);
+      }
+
+      setChangingId(null);
+      setError("");
+      loadAbsences();
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
+  async function handleRemoveCover(oneCover) {
+    if (
+      !window.confirm(`Remove ${oneCover.substitute.name} from this lesson?`)
+    ) {
+      return;
+    }
+
+    try {
+      await deleteCover(oneCover._id);
+      setError("");
+      loadAbsences();
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
+  function getSession(sessionId) {
+    for (let oneSession of sessions) {
+      if (oneSession._id === sessionId) {
+        return oneSession;
+      }
+    }
+
+    return null;
+  }
+
+  function isSameTime(firstPeriod, secondPeriod) {
+    return (
+      firstPeriod.startTime < secondPeriod.endTime &&
+      firstPeriod.endTime > secondPeriod.startTime
+    );
+  }
+
+  function getBusyReason(oneStaff, oneSession) {
+    if (isAbsent(oneStaff._id)) {
+      return "absent";
+    }
+
+    for (let otherSession of sessions) {
+      if (
+        otherSession.staff._id === oneStaff._id &&
+        otherSession.day === todayName &&
+        isSameTime(otherSession.period, oneSession.period)
+      ) {
+        return "AT " + otherSession.class.name;
+      }
+    }
+
+    for (let oneCover of covers) {
+      const coveredSession = getSession(oneCover.session._id);
+
+      if (
+        coveredSession &&
+        coveredSession._id !== oneSession._id &&
+        oneCover.substitute._id === oneStaff._id &&
+        isSameTime(coveredSession.period, oneSession.period)
+      ) {
+        return "covering " + coveredSession.class.name;
+      }
+    }
+
+    for (let oneDuty of duties) {
+      for (let dutyStaff of oneDuty.staff) {
+        if (
+          dutyStaff._id === oneStaff._id &&
+          oneDuty.day === todayName &&
+          isSameTime(oneDuty.period, oneSession.period)
+        ) {
+          return "duty at " + oneDuty.room.name;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  function getFreeStaff(oneSession) {
+    return staff.filter((oneStaff) => !getBusyReason(oneStaff, oneSession));
+  }
+
+  function getBusyStaff(oneSession) {
+    return staff.filter((oneStaff) => getBusyReason(oneStaff, oneSession));
   }
 
   function isAbsent(staffId) {
@@ -147,14 +310,14 @@ function AbsenceList() {
         <button>Add Absence</button>
       </form>
 
-      {absences.length === 0 ? <p>No absences today</p> : null}
+      {absences.length === 0 ? <p>No absences today.</p> : null}
 
       {absences.map((oneAbsence) => (
         <div key={oneAbsence._id}>
           <h3>{oneAbsence.staff.name}</h3>
 
           {getTodayLessons(oneAbsence.staff._id).length === 0 ? (
-            <p>No lessons today</p>
+            <p>No lessons today.</p>
           ) : null}
 
           {getTodayLessons(oneAbsence.staff._id).map((oneSession) => (
@@ -162,6 +325,64 @@ function AbsenceList() {
               {oneSession.period.startTime}-{oneSession.period.endTime} -{" "}
               {oneSession.class.name} - {oneSession.subject.name} -{" "}
               {oneSession.room.name}
+              <br />
+              {getCover(oneAbsence, oneSession) &&
+              changingId !== oneSession._id ? (
+                <>
+                  Covered by {getCover(oneAbsence, oneSession).substitute.name}
+                  <button
+                    onClick={() =>
+                      handleChangeClick(
+                        getCover(oneAbsence, oneSession),
+                        oneSession,
+                      )
+                    }
+                  >
+                    Change
+                  </button>
+                  <button
+                    onClick={() =>
+                      handleRemoveCover(getCover(oneAbsence, oneSession))
+                    }
+                  >
+                    Remove
+                  </button>
+                </>
+              ) : (
+                <>
+                  <select
+                    value={substitutes[oneSession._id] || ""}
+                    onChange={handleSubstituteChange}
+                    name={oneSession._id}
+                  >
+                    <option value="">Select a substitute</option>
+                    {getFreeStaff(oneSession).map((oneStaff) => (
+                      <option key={oneStaff._id} value={oneStaff._id}>
+                        {oneStaff.name}
+                      </option>
+                    ))}
+                    {getBusyStaff(oneSession).length > 0 ? <hr /> : null}
+                    {getBusyStaff(oneSession).map((oneStaff) => (
+                      <option
+                        key={oneStaff._id}
+                        value={oneStaff._id}
+                        className="busy"
+                        disabled
+                      >
+                        {oneStaff.name} ({getBusyReason(oneStaff, oneSession)})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => handleSaveCover(oneAbsence, oneSession)}
+                  >
+                    Save
+                  </button>
+                  {getCover(oneAbsence, oneSession) ? (
+                    <button onClick={() => setChangingId(null)}>Cancel</button>
+                  ) : null}
+                </>
+              )}
             </p>
           ))}
 

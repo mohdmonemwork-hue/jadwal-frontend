@@ -10,6 +10,7 @@ import { getAllDuties } from "../../services/dutyService";
 import { getAllClasses } from "../../services/classService";
 import { getAllPeriods } from "../../services/periodService";
 import { getAllSessions } from "../../services/sessionService";
+import { getAllCovers } from "../../services/coverService";
 import Timetable from "../../components/Timetable";
 
 function StaffDetails({ user }) {
@@ -19,6 +20,7 @@ function StaffDetails({ user }) {
   const [sessions, setSessions] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [duties, setDuties] = useState([]);
+  const [covers, setCovers] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -58,6 +60,24 @@ function StaffDetails({ user }) {
       }
     }
 
+    const allCovers = await getAllCovers();
+    const todayCovers = [];
+
+    for (let oneCover of allCovers) {
+      if (oneCover.absence.date === new Date().toLocaleDateString("en-CA")) {
+        todayCovers.push(oneCover);
+
+        if (oneCover.substitute._id === staffId) {
+          for (let oneSession of allSessions) {
+            if (oneSession._id === oneCover.session._id) {
+              staffSessions.push(oneSession);
+            }
+          }
+        }
+      }
+    }
+
+    setCovers(todayCovers);
     setSessions(staffSessions);
 
     const allPeriods = await getAllPeriods();
@@ -278,6 +298,7 @@ function StaffDetails({ user }) {
               sessions={sessions}
               homeroomName={homeroomClass ? homeroomClass.name : null}
               homeroomRoom={homeroomClass ? homeroomClass.homeRoom.name : null}
+              covers={covers}
             />
           )}
 

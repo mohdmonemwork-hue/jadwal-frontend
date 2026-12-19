@@ -11,6 +11,7 @@ import { getAllStaff } from "../../services/staffService";
 import { getAllTimeSheets } from "../../services/timeSheetService";
 import { getAllPeriods } from "../../services/periodService";
 import { getAllSessions } from "../../services/sessionService";
+import { getAllCovers } from "../../services/coverService";
 import Timetable from "../../components/Timetable";
 
 function ClassDetails() {
@@ -18,6 +19,7 @@ function ClassDetails() {
   const [classes, setClasses] = useState([]);
   const [periods, setPeriods] = useState([]);
   const [sessions, setSessions] = useState([]);
+  const [covers, setCovers] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [staff, setStaff] = useState([]);
   const [timeSheets, setTimeSheets] = useState([]);
@@ -71,6 +73,17 @@ function ClassDetails() {
     }
 
     setSessions(classSessions);
+
+    const allCovers = await getAllCovers();
+    const todayCovers = [];
+
+    for (let oneCover of allCovers) {
+      if (oneCover.absence.date === new Date().toLocaleDateString("en-CA")) {
+        todayCovers.push(oneCover);
+      }
+    }
+
+    setCovers(todayCovers);
   }
 
   useEffect(() => {
@@ -286,6 +299,7 @@ function ClassDetails() {
                       : null
                   }
                   homeroomRoom={oneClass.homeRoom.name}
+                  covers={covers}
                 />
               )}
 
