@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { getAllStaff, createStaff } from "../../services/staffService";
 import { getAllSubjects } from "../../services/subjectService";
+import { sendTimetableEmail } from "../../services/emailService";
 import { Link } from "react-router";
 function StaffList({ user }) {
   const [staff, setStaff] = useState([]);
@@ -70,6 +71,22 @@ function StaffList({ user }) {
     }
   }
 
+  async function handleSendAll() {
+    if (!window.confirm(`Email timetables to all ${staff.length} teachers?`)) {
+      return;
+    }
+
+    try {
+      for (let oneStaff of staff) {
+        await sendTimetableEmail(oneStaff._id);
+      }
+
+      window.alert(`Timetables sent to ${staff.length} teachers`);
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
   return (
     <div className="page staff-list">
       <h1>Staff</h1>
@@ -112,6 +129,10 @@ function StaffList({ user }) {
 
           <button>Add Staff</button>
         </form>
+      ) : null}
+
+      {user ? (
+        <button onClick={handleSendAll}>Email all timetables</button>
       ) : null}
 
       {staff.length === 0 ? <p>No staff yet.</p> : null}

@@ -11,6 +11,7 @@ import { getAllClasses } from "../../services/classService";
 import { getAllPeriods } from "../../services/periodService";
 import { getAllSessions } from "../../services/sessionService";
 import { getAllCovers } from "../../services/coverService";
+import { sendTimetableEmail } from "../../services/emailService";
 import Timetable from "../../components/Timetable";
 
 function StaffDetails({ user }) {
@@ -200,6 +201,15 @@ function StaffDetails({ user }) {
     }
   }
 
+  async function handleSendEmail() {
+    try {
+      const response = await sendTimetableEmail(staffId);
+      window.alert(response.message);
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
   async function handleDelete() {
     if (!window.confirm(`Delete ${oneStaff.name}?`)) {
       return;
@@ -283,6 +293,7 @@ function StaffDetails({ user }) {
                 <>
                   <button onClick={handleEdit}>Edit</button>
                   <button onClick={handleDelete}>Delete</button>
+                  <button onClick={handleSendEmail}>Email timetable</button>
                 </>
               ) : null}
             </>

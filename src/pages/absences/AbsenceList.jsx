@@ -14,6 +14,7 @@ import {
   deleteCover,
 } from "../../services/coverService";
 import { getAllDuties } from "../../services/dutyService";
+import { sendCoverEmail } from "../../services/emailService";
 
 function AbsenceList() {
   const [absences, setAbsences] = useState([]);
@@ -150,6 +151,15 @@ function AbsenceList() {
       setChangingId(null);
       setError("");
       loadAbsences();
+    } catch (err) {
+      setError(err.response.data.message);
+    }
+  }
+
+  async function handleSendEmail(oneCover) {
+    try {
+      const response = await sendCoverEmail(oneCover._id);
+      window.alert(response.message);
     } catch (err) {
       setError(err.response.data.message);
     }
@@ -346,6 +356,13 @@ function AbsenceList() {
                     }
                   >
                     Remove
+                  </button>
+                  <button
+                    onClick={() =>
+                      handleSendEmail(getCover(oneAbsence, oneSession))
+                    }
+                  >
+                    Send email
                   </button>
                 </>
               ) : (
