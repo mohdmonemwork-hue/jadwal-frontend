@@ -26,6 +26,7 @@ function DutyList({ user }) {
     staff: [],
   });
   const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
 
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"];
 
@@ -122,6 +123,7 @@ function DutyList({ user }) {
     });
     setEditingId(null);
     setError("");
+    setShowForm(false);
   }
 
   function handleEdit(oneDuty) {
@@ -139,6 +141,7 @@ function DutyList({ user }) {
     });
     setEditingId(oneDuty._id);
     setError("");
+    setShowForm(true);
   }
 
   async function handleDelete(oneDuty) {
@@ -273,7 +276,11 @@ function DutyList({ user }) {
       <h1>Duties</h1>
       <p className="error">{error}</p>
 
-      {user ? (
+      {user && !showForm ? (
+        <button onClick={() => setShowForm(true)}>+ Add Duty</button>
+      ) : null}
+
+      {user && showForm ? (
         <form onSubmit={handleSubmit}>
           <label htmlFor="day">Day:</label>
           <select
@@ -345,11 +352,9 @@ function DutyList({ user }) {
           ))}
 
           <button>{editingId ? "Save" : "Add Duty"}</button>
-          {editingId ? (
-            <button type="button" onClick={clearForm}>
-              Cancel
-            </button>
-          ) : null}
+          <button type="button" onClick={clearForm}>
+            Cancel
+          </button>
         </form>
       ) : null}
 
