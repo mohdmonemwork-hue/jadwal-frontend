@@ -11,6 +11,7 @@ function TimeSheetList({ user }) {
     name: "",
   });
   const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
 
   async function loadTimeSheets() {
     const response = await getAllTimeSheets();
@@ -33,10 +34,19 @@ function TimeSheetList({ user }) {
         name: "",
       });
       setError("");
+      setShowForm(false);
       loadTimeSheets();
     } catch (err) {
       setError(err.response.data.message);
     }
+  }
+
+  function handleCancel() {
+    setFormData({
+      name: "",
+    });
+    setError("");
+    setShowForm(false);
   }
 
   return (
@@ -44,7 +54,11 @@ function TimeSheetList({ user }) {
       <h1>Time Sheets</h1>
       <p className="error">{error}</p>
 
-      {user ? (
+      {user && !showForm ? (
+        <button onClick={() => setShowForm(true)}>+ Add Time Sheet</button>
+      ) : null}
+
+      {user && showForm ? (
         <form onSubmit={handleSubmit}>
           <label htmlFor="name">Name:</label>
           <input
@@ -58,6 +72,9 @@ function TimeSheetList({ user }) {
           />
 
           <button>Add Time Sheet</button>
+          <button type="button" onClick={handleCancel}>
+            Cancel
+          </button>
         </form>
       ) : null}
 
