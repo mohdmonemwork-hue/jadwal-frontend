@@ -1,7 +1,7 @@
 body {
   margin: 0;
   padding-top: 110px;
-  background-color: #ffffff;
+  background-color: #faf8f3;
   color: #1f1f22;
   font-family: Arial, sans-serif;
 }
@@ -30,4 +30,105 @@ h3 {
 .side-panel select {
   display: block;
   margin-bottom: 8px;
+}
+.page::before,
+.page::after {
+  position: fixed;
+  z-index: -1;
+  color: #1f1f22;
+  opacity: 0.06;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.page::before {
+  top: 120px;
+  right: 30px;
+  font-family: "Aref Ruqaa", serif;
+  font-size: 240px;
+}
+
+.page::after {
+  bottom: 20px;
+  left: 30px;
+  font-family: "Playfair Display", serif;
+  font-style: italic;
+  font-size: 240px;
+}
+
+.map-page::before {
+  content: "الخريطة";
+}
+
+.map-page::after {
+  content: "Map";
+}
+
+.subject-list::before,
+.subject-details::before {
+  content: "المواد";
+}
+
+.subject-list::after,
+.subject-details::after {
+  content: "Subjects";
+}
+
+.staff-list::before,
+.staff-details::before {
+  content: "المعلمون";
+}
+
+.staff-list::after,
+.staff-details::after {
+  content: "Staff";
+}
+
+.duty-list::before {
+  content: "المناوبات";
+}
+
+.duty-list::after {
+  content: "Duties";
+}
+
+.class-list::before,
+.class-details::before,
+.class-sessions::before {
+  content: "الفصول";
+}
+
+.class-list::after,
+.class-details::after,
+.class-sessions::after {
+  content: "Classes";
+}
+
+.timesheet-list::before,
+.timesheet-details::before,
+.period-list::before {
+  content: "الجداول الزمنية";
+}
+
+.timesheet-list::after,
+.timesheet-details::after,
+.period-list::after {
+  content: "Time Sheets";
+}
+
+.absence-list::before {
+  content: "الغياب";
+}
+
+.absence-list::after {
+  content: "Absences";
+}
+
+.settings-page::before {
+  content: "الإعدادات";
+}
+
+.settings-page::after {
+  content: "Settings";
 }

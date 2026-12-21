@@ -1,13 +1,17 @@
 import "../../CSS/Staff.css";
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import { TbMail, TbSearch } from "react-icons/tb";
 import { getAllStaff, createStaff } from "../../services/staffService";
 import { getAllSubjects } from "../../services/subjectService";
 import { sendTimetableEmail } from "../../services/emailService";
+import { getAllClasses } from "../../services/classService";
 import { Link } from "react-router";
 function StaffList({ user }) {
   const [staff, setStaff] = useState([]);
   const [subjects, setSubjects] = useState([]);
+  const [classes, setClasses] = useState([]);
+  const [search, setSearch] = useState("");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -22,6 +26,9 @@ function StaffList({ user }) {
 
     const allSubjects = await getAllSubjects();
     setSubjects(allSubjects);
+
+    const allClasses = await getAllClasses();
+    setClasses(allClasses);
   }
 
   useEffect(() => {
@@ -86,6 +93,23 @@ function StaffList({ user }) {
     setShowForm(false);
   }
 
+  function handleSearchChange(event) {
+    setSearch(event.target.value);
+  }
+
+  function getHomeroomClass(staffId) {
+    for (let oneClass of classes) {
+      if (
+        oneClass.homeroomTeacher &&
+        oneClass.homeroomTeacher._id === staffId
+      ) {
+        return oneClass.name;
+      }
+    }
+
+    return null;
+  }
+
   async function handleSendAll() {
     if (!window.confirm(`Email timetables to all ${staff.length} teachers?`)) {
       return;
@@ -102,16 +126,47 @@ function StaffList({ user }) {
     }
   }
 
+  const shownStaff = staff.filter(
+    (oneStaff) =>
+      oneStaff.name.toLowerCase().includes(search.toLowerCase()) ||
+      oneStaff.email.toLowerCase().includes(search.toLowerCase()),
+  );
+
   return (
     <div className="page staff-list">
-      <h1>Staff</h1>
-      <p className="error">{error}</p>
+      <div className="page-header">
+        <h1>Staff</h1>
 
-      {user && !showForm ? (
-        <button className="btn-main" onClick={() => setShowForm(true)}>
-          + Add Staff
-        </button>
-      ) : null}
+        <div className="header-buttons">
+          <div className="search-box">
+            <TbSearch />
+            <input
+              type="text"
+              value={search}
+              onChange={handleSearchChange}
+              placeholder="Search staff"
+            />
+          </div>
+
+          {user && !showForm ? (
+            <button className="btn-main" onClick={() => setShowForm(true)}>
+              + Add Staff
+            </button>
+          ) : null}
+
+          {user ? (
+            <button
+              className="icon-btn"
+              onClick={handleSendAll}
+              title="Email all timetables"
+            >
+              <TbMail />
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <p className="error">{error}</p>
 
       {user && showForm ? (
         <form className="form-card" onSubmit={handleSubmit}>
@@ -178,20 +233,48 @@ function StaffList({ user }) {
         </form>
       ) : null}
 
-      {user ? (
-        <button onClick={handleSendAll}>Email all timetables</button>
-      ) : null}
-
       {staff.length === 0 ? <p>No staff yet.</p> : null}
 
-      {staff.map((oneStaff) => (
-        <div key={oneStaff._id}>
-          <h2>
-            {oneStaff.name} - {oneStaff.subjects.length} subjects
-          </h2>
-          <Link to={`/staff/${oneStaff._id}`}>Staff Details</Link>
-        </div>
-      ))}
+      {staff.length > 0 && shownStaff.length === 0 ? (
+        <p>No staff match your search.</p>
+      ) : null}
+
+      {shownStaff.length > 0 ? (
+        <table className="staff-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Homeroom</th>
+              <th>Subjects</th>
+              <th>Email</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {shownStaff.map((oneStaff) => (
+              <tr key={oneStaff._id}>
+                <td>{oneStaff.name}</td>
+                <td>{getHomeroomClass(oneStaff._id)}</td>
+                <td>
+                  {oneStaff.subjects.map((oneSubject) => (
+                    <span
+                      key={oneSubject._id}
+                      className="subject-chip"
+                      style={{ backgroundColor: oneSubject.color }}
+                    >
+                      {oneSubject.name}
+                    </span>
+                  ))}
+                </td>
+                <td className="muted">{oneStaff.email}</td>
+                <td className="details-link">
+                  <Link to={`/staff/${oneStaff._id}`}>Details →</Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
     </div>
   );
 }
