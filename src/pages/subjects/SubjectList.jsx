@@ -9,6 +9,7 @@ function SubjectList({ user }) {
     color: "#000000",
   });
   const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
 
   async function loadSubjects() {
     const response = await getAllSubjects();
@@ -32,10 +33,20 @@ function SubjectList({ user }) {
         color: "#000000",
       });
       setError("");
+      setShowForm(false);
       loadSubjects();
     } catch (err) {
       setError(err.response.data.message);
     }
+  }
+
+  function handleCancel() {
+    setFormData({
+      name: "",
+      color: "#000000",
+    });
+    setError("");
+    setShowForm(false);
   }
 
   return (
@@ -43,7 +54,11 @@ function SubjectList({ user }) {
       <h1>Subjects</h1>
       <p className="error">{error}</p>
 
-      {user ? (
+      {user && !showForm ? (
+        <button onClick={() => setShowForm(true)}>+ Add Subject</button>
+      ) : null}
+
+      {user && showForm ? (
         <form onSubmit={handleSubmit}>
           <label htmlFor="name">Name:</label>
           <input
@@ -65,6 +80,9 @@ function SubjectList({ user }) {
           />
 
           <button>Add Subject</button>
+          <button type="button" onClick={handleCancel}>
+            Cancel
+          </button>
         </form>
       ) : null}
 
