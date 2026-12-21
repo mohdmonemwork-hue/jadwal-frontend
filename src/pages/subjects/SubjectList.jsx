@@ -1,9 +1,16 @@
+import "../../CSS/Subject.css";
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
+import toast from "react-hot-toast";
+import { TbArrowRight } from "react-icons/tb";
 import { getAllSubjects, createSubject } from "../../services/subjectService";
+import { getAllStaff } from "../../services/staffService";
+import { getAllSessions } from "../../services/sessionService";
 
 function SubjectList({ user }) {
   const [subjects, setSubjects] = useState([]);
+  const [staff, setStaff] = useState([]);
+  const [sessions, setSessions] = useState([]);
   const [formData, setFormData] = useState({
     name: "",
     color: "#000000",
@@ -14,6 +21,10 @@ function SubjectList({ user }) {
   async function loadSubjects() {
     const response = await getAllSubjects();
     setSubjects(response);
+    const allStaff = await getAllStaff();
+    setStaff(allStaff);
+    const allSessions = await getAllSessions();
+    setSessions(allSessions);
   }
 
   useEffect(() => {
@@ -28,6 +39,7 @@ function SubjectList({ user }) {
     event.preventDefault();
     try {
       await createSubject(formData);
+      toast.success(`${formData.name} added`);
       setFormData({
         name: "",
         color: "#000000",
@@ -49,51 +61,104 @@ function SubjectList({ user }) {
     setShowForm(false);
   }
 
+  function countTeachers(subjectId) {
+    let count = 0;
+
+    for (let oneStaff of staff) {
+      for (let oneSubject of oneStaff.subjects) {
+        if (oneSubject._id === subjectId) {
+          count++;
+        }
+      }
+    }
+
+    return count;
+  }
+
+  function countLessons(subjectId) {
+    let count = 0;
+
+    for (let oneSession of sessions) {
+      if (oneSession.subject._id === subjectId) {
+        count++;
+      }
+    }
+
+    return count;
+  }
+
   return (
     <div className="page subject-list">
-      <h1>Subjects</h1>
-      <p className="error">{error}</p>
+      <div className="page-header">
+        <h1>Subjects</h1>
 
-      {user && !showForm ? (
-        <button onClick={() => setShowForm(true)}>+ Add Subject</button>
-      ) : null}
+        {user && !showForm ? (
+          <button className="btn-main" onClick={() => setShowForm(true)}>
+            + Add Subject
+          </button>
+        ) : null}
+      </div>
+
+      {error ? <p className="error">{error}</p> : null}
 
       {user && showForm ? (
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="name">Name:</label>
-          <input
-            type="text"
-            value={formData.name}
-            onChange={handleChange}
-            name="name"
-            id="name"
-            required
-          />
+        <form className="form-card" onSubmit={handleSubmit}>
+          <div className="form-row">
+            <div>
+              <label htmlFor="name">Name</label>
+              <input
+                type="text"
+                value={formData.name}
+                onChange={handleChange}
+                name="name"
+                id="name"
+                required
+              />
+            </div>
 
-          <label htmlFor="color">Color:</label>
-          <input
-            type="color"
-            value={formData.color}
-            onChange={handleChange}
-            name="color"
-            id="color"
-          />
+            <div>
+              <label htmlFor="color">Color</label>
+              <input
+                type="color"
+                value={formData.color}
+                onChange={handleChange}
+                name="color"
+                id="color"
+              />
+            </div>
+          </div>
 
-          <button>Add Subject</button>
-          <button type="button" onClick={handleCancel}>
+          <button className="btn-main">Add Subject</button>
+          <button type="button" className="btn-text" onClick={handleCancel}>
             Cancel
           </button>
         </form>
       ) : null}
 
-      {subjects.length === 0 ? <p>No subjects yet.</p> : null}
+      {subjects.length === 0 ? <p className="muted">No subjects yet.</p> : null}
 
-      {subjects.map((oneSubject) => (
-        <div key={oneSubject._id}>
-          <h2>{oneSubject.name}</h2>
-          <Link to={`/subjects/${oneSubject._id}`}>Subject Details</Link>
-        </div>
-      ))}
+      <div className="subject-grid">
+        {subjects.map((oneSubject) => (
+          <Link
+            key={oneSubject._id}
+            to={`/subjects/${oneSubject._id}`}
+            className="subject-card"
+          >
+            <div
+              className="subject-band"
+              style={{ backgroundColor: oneSubject.color }}
+            >
+              {oneSubject.name}
+              <TbArrowRight />
+            </div>
+
+            <p className="subject-info">
+              {countTeachers(oneSubject._id)} teachers ·{" "}
+              {countLessons(oneSubject._id)} lessons a week
+            </p>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

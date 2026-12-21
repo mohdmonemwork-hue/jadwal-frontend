@@ -1,11 +1,15 @@
+import "../../CSS/Subject.css";
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router";
+import { Link, useParams, useNavigate } from "react-router";
+import toast from "react-hot-toast";
+import { TbEdit } from "react-icons/tb";
 import {
   getSubjectById,
   updateSubject,
   deleteSubject,
 } from "../../services/subjectService";
 import { getAllStaff } from "../../services/staffService";
+import { getAllSessions } from "../../services/sessionService";
 
 function SubjectDetails({ user }) {
   const [subject, setSubject] = useState(null);
@@ -13,6 +17,7 @@ function SubjectDetails({ user }) {
   const { subjectId } = useParams();
   const navigate = useNavigate();
   const [teachers, setTeachers] = useState([]);
+  const [sessions, setSessions] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -36,6 +41,17 @@ function SubjectDetails({ user }) {
     }
 
     setTeachers(subjectTeachers);
+
+    const allSessions = await getAllSessions();
+    const subjectSessions = [];
+
+    for (let oneSession of allSessions) {
+      if (oneSession.subject._id === subjectId) {
+        subjectSessions.push(oneSession);
+      }
+    }
+
+    setSessions(subjectSessions);
   }
 
   useEffect(() => {
@@ -58,6 +74,7 @@ function SubjectDetails({ user }) {
     event.preventDefault();
     try {
       await updateSubject(subjectId, formData);
+      toast.success(`${formData.name} saved`);
       setIsEditing(false);
       setError("");
       loadSubject();
@@ -79,64 +96,141 @@ function SubjectDetails({ user }) {
     }
   }
 
+  function getClassNames(staffId) {
+    const classNames = [];
+
+    for (let oneSession of sessions) {
+      if (staffId === null || oneSession.staff._id === staffId) {
+        let alreadyAdded = false;
+
+        for (let oneName of classNames) {
+          if (oneName === oneSession.class.name) {
+            alreadyAdded = true;
+          }
+        }
+
+        if (!alreadyAdded) {
+          classNames.push(oneSession.class.name);
+        }
+      }
+    }
+
+    return classNames;
+  }
+
   return (
     <div className="page subject-details">
-      <h1>Subject Details</h1>
-      <p className="error">{error}</p>
-
       {subject ? (
         <>
+          <div
+            className="profile-banner subject-banner"
+            style={{ backgroundColor: subject.color }}
+          >
+            <Link to="/subjects" className="back-link">
+              ← Subjects
+            </Link>
+
+            <div className="banner-row">
+              <div>
+                <h2 className="banner-name">{subject.name}</h2>
+                <p className="banner-info">
+                  {teachers.length} teachers · {sessions.length} lessons a week
+                  · {getClassNames(null).length} classes
+                </p>
+              </div>
+
+              {user ? (
+                <div className="banner-buttons">
+                  <button className="banner-edit" onClick={handleEdit}>
+                    <TbEdit /> Edit
+                  </button>
+                  <button className="banner-delete" onClick={handleDelete}>
+                    Delete
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {error ? <p className="error">{error}</p> : null}
+
           {isEditing ? (
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="name">Name:</label>
-              <input
-                type="text"
-                value={formData.name}
-                onChange={handleChange}
-                name="name"
-                id="name"
-                required
-              />
+            <form className="form-card" onSubmit={handleSubmit}>
+              <div className="form-row">
+                <div>
+                  <label htmlFor="name">Name</label>
+                  <input
+                    type="text"
+                    value={formData.name}
+                    onChange={handleChange}
+                    name="name"
+                    id="name"
+                    required
+                  />
+                </div>
 
-              <label htmlFor="color">Color:</label>
-              <input
-                type="color"
-                value={formData.color}
-                onChange={handleChange}
-                name="color"
-                id="color"
-              />
+                <div>
+                  <label htmlFor="color">Color</label>
+                  <input
+                    type="color"
+                    value={formData.color}
+                    onChange={handleChange}
+                    name="color"
+                    id="color"
+                  />
+                </div>
+              </div>
 
-              <button>Save</button>
-              <button type="button" onClick={() => setIsEditing(false)}>
+              <button className="btn-main">Save</button>
+              <button
+                type="button"
+                className="btn-text"
+                onClick={() => setIsEditing(false)}
+              >
                 Cancel
               </button>
             </form>
-          ) : (
-            <>
-              <h2>{subject.name}</h2>
-              <p>
-                <b>Color:</b> {subject.color}
-              </p>
-
-              {user ? (
-                <>
-                  <button onClick={handleEdit}>Edit</button>
-                  <button onClick={handleDelete}>Delete</button>
-                </>
-              ) : null}
-            </>
-          )}
-
-          <h3>Teachers</h3>
-
-          {teachers.length === 0 ? (
-            <p>No teachers teach this subject yet.</p>
           ) : null}
 
-          {teachers.map((oneTeacher) => (
-            <p key={oneTeacher._id}>{oneTeacher.name}</p>
-          ))}
+          <h3 className="section-title">TEACHERS</h3>
+
+          {teachers.length === 0 ? (
+            <p className="muted">No teachers teach this subject yet.</p>
+          ) : (
+            <table
+              className="subject-table"
+              style={{ borderColor: `${subject.color}55` }}
+            >
+              <thead>
+                <tr>
+                  <th style={{ backgroundColor: subject.color }}>Teacher</th>
+                  <th style={{ backgroundColor: subject.color }}>Classes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {teachers.map((oneTeacher, index) => (
+                  <tr
+                    key={oneTeacher._id}
+                    style={
+                      index % 2 === 1
+                        ? { backgroundColor: `${subject.color}0d` }
+                        : null
+                    }
+                  >
+                    <td>{oneTeacher.name}</td>
+                    <td
+                      className="teacher-classes"
+                      style={{ color: subject.color }}
+                    >
+                      {getClassNames(oneTeacher._id).length === 0
+                        ? "—"
+                        : getClassNames(oneTeacher._id).join(" · ")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </>
       ) : null}
     </div>
