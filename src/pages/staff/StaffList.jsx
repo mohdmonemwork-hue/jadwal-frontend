@@ -12,6 +12,7 @@ function StaffList({ user }) {
     subjects: [],
   });
   const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
 
   async function loadStaff() {
     const response = await getAllStaff();
@@ -65,10 +66,21 @@ function StaffList({ user }) {
         subjects: [],
       });
       setError("");
+      setShowForm(false);
       loadStaff();
     } catch (err) {
       setError(err.response.data.message);
     }
+  }
+
+  function handleCancel() {
+    setFormData({
+      name: "",
+      email: "",
+      subjects: [],
+    });
+    setError("");
+    setShowForm(false);
   }
 
   async function handleSendAll() {
@@ -92,7 +104,11 @@ function StaffList({ user }) {
       <h1>Staff</h1>
       <p className="error">{error}</p>
 
-      {user ? (
+      {user && !showForm ? (
+        <button onClick={() => setShowForm(true)}>+ Add Staff</button>
+      ) : null}
+
+      {user && showForm ? (
         <form onSubmit={handleSubmit}>
           <label htmlFor="name">Name:</label>
           <input
@@ -128,6 +144,9 @@ function StaffList({ user }) {
           ))}
 
           <button>Add Staff</button>
+          <button type="button" onClick={handleCancel}>
+            Cancel
+          </button>
         </form>
       ) : null}
 
