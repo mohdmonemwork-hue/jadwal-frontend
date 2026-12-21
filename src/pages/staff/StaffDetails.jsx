@@ -1,5 +1,8 @@
+import "../../CSS/Staff.css";
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router";
+import { Link, useParams, useNavigate } from "react-router";
+import { TbEdit, TbMail, TbMapPin } from "react-icons/tb";
+import toast from "react-hot-toast";
 import {
   getStaffById,
   updateStaff,
@@ -34,7 +37,7 @@ function StaffDetails({ user }) {
   const navigate = useNavigate();
 
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"];
-
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long" });
   async function loadStaff() {
     const response = await getStaffById(staffId);
     setOneStaff(response);
@@ -193,6 +196,7 @@ function StaffDetails({ user }) {
     event.preventDefault();
     try {
       await updateStaff(staffId, formData);
+      toast.success(`${formData.name} saved`);
       setIsEditing(false);
       setError("");
       loadStaff();
@@ -223,79 +227,195 @@ function StaffDetails({ user }) {
     }
   }
 
+  function countOwnLessons() {
+    let count = 0;
+
+    for (let oneSession of sessions) {
+      if (oneSession.staff._id === staffId) {
+        count++;
+      }
+    }
+
+    return count;
+  }
+
+  function countTodayCovers() {
+    let count = 0;
+
+    for (let oneCover of covers) {
+      if (oneCover.substitute._id === staffId) {
+        count++;
+      }
+    }
+
+    return count;
+  }
+
+  function getDutyBreaks() {
+    const dutyBreaks = [];
+
+    for (let oneDuty of duties) {
+      let alreadyAdded = false;
+
+      for (let onePeriod of dutyBreaks) {
+        if (onePeriod._id === oneDuty.period._id) {
+          alreadyAdded = true;
+        }
+      }
+
+      if (!alreadyAdded) {
+        dutyBreaks.push(oneDuty.period);
+      }
+    }
+
+    dutyBreaks.sort((a, b) => (a.startTime < b.startTime ? -1 : 1));
+
+    return dutyBreaks;
+  }
+
+  function getDayDuty(day, periodId) {
+    for (let oneDuty of duties) {
+      if (oneDuty.day === day && oneDuty.period._id === periodId) {
+        return oneDuty;
+      }
+    }
+
+    return null;
+  }
+
   return (
     <div className="page staff-details">
-      <h1>Staff Details</h1>
-      <p className="error">{error}</p>
+      {error ? <p className="error">{error}</p> : null}
 
       {oneStaff ? (
         <>
           {isEditing ? (
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="name">Name:</label>
-              <input
-                type="text"
-                value={formData.name}
-                onChange={handleChange}
-                name="name"
-                id="name"
-                required
-              />
-
-              <label htmlFor="email">Email:</label>
-              <input
-                type="email"
-                value={formData.email}
-                onChange={handleChange}
-                name="email"
-                id="email"
-                required
-              />
-
-              <p>Subjects:</p>
-              {subjects.map((oneSubject) => (
-                <label key={oneSubject._id}>
+            <form className="form-card" onSubmit={handleSubmit}>
+              <div className="form-row">
+                <div>
+                  <label htmlFor="name">Name</label>
                   <input
-                    type="checkbox"
-                    value={oneSubject._id}
-                    checked={isSubjectChecked(oneSubject._id)}
-                    onChange={handleSubjectsChange}
+                    type="text"
+                    value={formData.name}
+                    onChange={handleChange}
+                    name="name"
+                    id="name"
+                    required
                   />
-                  {oneSubject.name}
-                </label>
-              ))}
+                </div>
 
-              <button>Save</button>
-              <button type="button" onClick={() => setIsEditing(false)}>
+                <div>
+                  <label htmlFor="email">Email</label>
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    name="email"
+                    id="email"
+                    required
+                  />
+                </div>
+              </div>
+
+              <p className="form-label">Subjects</p>
+              <div className="chips">
+                {subjects.map((oneSubject) => (
+                  <label
+                    key={oneSubject._id}
+                    className="chip"
+                    style={
+                      isSubjectChecked(oneSubject._id)
+                        ? {
+                            backgroundColor: oneSubject.color,
+                            borderColor: oneSubject.color,
+                            color: "#ffffff",
+                          }
+                        : null
+                    }
+                  >
+                    <input
+                      type="checkbox"
+                      value={oneSubject._id}
+                      checked={isSubjectChecked(oneSubject._id)}
+                      onChange={handleSubjectsChange}
+                    />
+                    {oneSubject.name}
+                  </label>
+                ))}
+              </div>
+              <p className="chip-count">
+                {formData.subjects.length} subjects selected
+              </p>
+
+              <button className="btn-main">Save</button>
+              <button
+                type="button"
+                className="btn-text"
+                onClick={() => setIsEditing(false)}
+              >
                 Cancel
               </button>
             </form>
           ) : (
             <>
-              <h2>{oneStaff.name}</h2>
-              <p>
-                <b>Email:</b> {oneStaff.email}
-              </p>
-              <p>
-                <b>Homeroom:</b>{" "}
-                {homeroomClass ? homeroomClass.name : "Not a homeroom teacher"}
-              </p>
+              <div className="profile-banner">
+                <Link to="/staff" className="back-link">
+                  ← Staff
+                </Link>
 
-              <h3>Subjects</h3>
+                <div className="banner-row">
+                  <div>
+                    <p className="banner-name">{oneStaff.name}</p>
+                    <p className="banner-info">
+                      {oneStaff.email}
+                      {homeroomClass
+                        ? ` · Homeroom ${homeroomClass.name}`
+                        : null}
+                    </p>
+                    <div>
+                      {oneStaff.subjects.map((oneSubject) => (
+                        <span
+                          key={oneSubject._id}
+                          className="subject-chip"
+                          style={{ backgroundColor: oneSubject.color }}
+                        >
+                          {oneSubject.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
 
-              {oneStaff.subjects.length === 0 ? <p>No subjects yet.</p> : null}
+                  {user ? (
+                    <div className="banner-buttons">
+                      <button className="banner-edit" onClick={handleEdit}>
+                        <TbEdit /> Edit
+                      </button>
+                      <button className="banner-delete" onClick={handleDelete}>
+                        Delete
+                      </button>
+                      <button
+                        className="banner-icon"
+                        onClick={handleSendEmail}
+                        title="Email timetable"
+                      >
+                        <TbMail />
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
 
-              {oneStaff.subjects.map((oneSubject) => (
-                <p key={oneSubject._id}>{oneSubject.name}</p>
-              ))}
-
-              {user ? (
-                <>
-                  <button onClick={handleEdit}>Edit</button>
-                  <button onClick={handleDelete}>Delete</button>
-                  <button onClick={handleSendEmail}>Email timetable</button>
-                </>
-              ) : null}
+              <div className="summary-row">
+                <p>
+                  <span>{countOwnLessons()}</span> lessons a week
+                </p>
+                <p>
+                  <span>{duties.length}</span> duties
+                </p>
+                <p>
+                  <span>{countTodayCovers()}</span> covers today
+                </p>
+              </div>
             </>
           )}
 
@@ -317,12 +437,40 @@ function StaffDetails({ user }) {
 
           {duties.length === 0 ? <p>No duties yet.</p> : null}
 
-          {duties.map((oneDuty) => (
-            <p key={oneDuty._id}>
-              {oneDuty.day} - {oneDuty.period.name} ({oneDuty.period.startTime}-
-              {oneDuty.period.endTime}) - {oneDuty.room.name}
-            </p>
-          ))}
+          {duties.length > 0 ? (
+            <table className="duty-table">
+              <thead>
+                <tr>
+                  <th></th>
+                  {getDutyBreaks().map((onePeriod) => (
+                    <th key={onePeriod._id}>
+                      <span className="duty-break">{onePeriod.name}</span>
+                      <span className="duty-time">{onePeriod.startTime}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {days.map((day) => (
+                  <tr key={day} className={day === today ? "today" : null}>
+                    <td className="duty-day">{day}</td>
+                    {getDutyBreaks().map((onePeriod) => (
+                      <td key={onePeriod._id}>
+                        {getDayDuty(day, onePeriod._id) ? (
+                          <span className="area-tag">
+                            <TbMapPin />
+                            {getDayDuty(day, onePeriod._id).room.name}
+                          </span>
+                        ) : (
+                          <span className="no-duty">—</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
         </>
       ) : null}
     </div>

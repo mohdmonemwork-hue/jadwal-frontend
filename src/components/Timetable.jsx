@@ -1,3 +1,5 @@
+import "../CSS/Timetable.css";
+
 function Timetable({
   periods,
   sessions,
@@ -9,18 +11,22 @@ function Timetable({
 }) {
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"];
 
-  function showHeader(onePeriod) {
-    if (onePeriod.kind === "Class" && !onePeriod.number) {
-      return `${onePeriod.startTime}-${onePeriod.endTime}`;
+  const now = new Date();
+  const today = now.toLocaleDateString("en-US", { weekday: "long" });
+  const time = now.toTimeString().slice(0, 5);
+
+  function getCellSession(day, onePeriod) {
+    for (let oneSession of sessions) {
+      if (
+        oneSession.day === day &&
+        oneSession.period.startTime === onePeriod.startTime &&
+        oneSession.period.endTime === onePeriod.endTime
+      ) {
+        return oneSession;
+      }
     }
 
-    return (
-      <>
-        {onePeriod.kind === "Class" ? `P${onePeriod.number}` : onePeriod.name}
-        <br />
-        {onePeriod.startTime}
-      </>
-    );
+    return null;
   }
 
   function getCover(sessionId) {
@@ -33,78 +39,120 @@ function Timetable({
     return null;
   }
 
-  function showCell(day, onePeriod) {
-    for (let oneSession of sessions) {
-      if (
-        oneSession.day === day &&
-        oneSession.period.startTime === onePeriod.startTime &&
-        oneSession.period.endTime === onePeriod.endTime
-      ) {
-        return (
-          <>
-            {oneSession.subject.name}
-            <br />
-            {oneSession.class.name}
-            <br />
-            {oneSession.room.name}
-            <br />
-            {getCover(oneSession._id)
-              ? `${oneSession.staff.name} (absent) → ${getCover(oneSession._id).substitute.name}`
-              : oneSession.staff.name}
-            <br />
-            {handleEdit ? (
-              <>
-                <button onClick={() => handleEdit(oneSession)}>Edit</button>
-                <button onClick={() => handleDelete(oneSession)}>Delete</button>
-              </>
-            ) : null}
-          </>
-        );
-      }
-    }
-
-    return null;
-  }
-
-  function showHomeroom() {
-    if (!homeroomName) {
-      return null;
-    }
-
-    return (
-      <>
-        {homeroomName}
-        <br />
-        {homeroomRoom}
-      </>
-    );
+  function isNow(onePeriod) {
+    return onePeriod.startTime <= time && onePeriod.endTime > time;
   }
 
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>Day</th>
-          {periods.map((onePeriod) => (
-            <th key={onePeriod._id}>{showHeader(onePeriod)}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {days.map((day) => (
-          <tr key={day}>
-            <td>{day}</td>
+    <div className="timetable-wrap">
+      <table className="timetable">
+        <thead>
+          <tr>
+            <th>Day</th>
             {periods.map((onePeriod) => (
-              <td key={onePeriod._id}>
-                {onePeriod.kind === "Homeroom"
-                  ? showHomeroom()
-                  : showCell(day, onePeriod)}
-              </td>
+              <th
+                key={onePeriod._id}
+                className={isNow(onePeriod) ? "now" : null}
+              >
+                {onePeriod.kind === "Class" && !onePeriod.number ? (
+                  <span className="period-time">
+                    {onePeriod.startTime}-{onePeriod.endTime}
+                  </span>
+                ) : (
+                  <>
+                    <span className="period-name">
+                      {onePeriod.kind === "Class"
+                        ? `P${onePeriod.number}`
+                        : onePeriod.name}
+                    </span>
+                    <span className="period-time">{onePeriod.startTime}</span>
+                  </>
+                )}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {days.map((day) => (
+            <tr key={day} className={day === today ? "today" : null}>
+              <td className="day-cell">{day}</td>
+              {periods.map((onePeriod) =>
+                onePeriod.kind === "Homeroom" ? (
+                  <td key={onePeriod._id} className="homeroom-cell">
+                    {homeroomName ? (
+                      <>
+                        {homeroomName}
+                        <br />
+                        <span className="cell-muted">{homeroomRoom}</span>
+                      </>
+                    ) : null}
+                  </td>
+                ) : getCellSession(day, onePeriod) ? (
+                  <td
+                    key={onePeriod._id}
+                    className="lesson-cell"
+                    style={{
+                      backgroundColor: `${getCellSession(day, onePeriod).subject.color}1f`,
+                      outline:
+                        day === today && isNow(onePeriod)
+                          ? "2px solid #a8873a"
+                          : null,
+                    }}
+                  >
+                    <span className="cell-subject">
+                      {getCellSession(day, onePeriod).subject.name}
+                    </span>
+                    <br />
+                    <span className="cell-muted">
+                      {getCellSession(day, onePeriod).class.name} ·{" "}
+                      {getCellSession(day, onePeriod).room.name}
+                    </span>
+                    <br />
+                    <span className="cell-muted">
+                      {getCellSession(day, onePeriod).staff.name}
+                    </span>
+                    {getCover(getCellSession(day, onePeriod)._id) ? (
+                      <>
+                        <br />
+                        <span className="cover-badge">
+                          Cover ·{" "}
+                          {
+                            getCover(getCellSession(day, onePeriod)._id)
+                              .substitute.name
+                          }
+                        </span>
+                      </>
+                    ) : null}
+                    {handleEdit ? (
+                      <div className="cell-buttons">
+                        <button
+                          className="cell-edit"
+                          onClick={() =>
+                            handleEdit(getCellSession(day, onePeriod))
+                          }
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="cell-delete"
+                          onClick={() =>
+                            handleDelete(getCellSession(day, onePeriod))
+                          }
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    ) : null}
+                  </td>
+                ) : (
+                  <td key={onePeriod._id}></td>
+                ),
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

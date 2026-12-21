@@ -1,0 +1,131 @@
+.timetable-wrap {
+  overflow-x: auto;
+}
+
+.timetable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid #ebe8df;
+  border-radius: 10px;
+  background-color: #ffffff;
+  font-size: 14px;
+}
+
+.timetable th {
+  padding: 13px 12px;
+  border-bottom: 2px solid #a8873a;
+  background-color: #1f1f22;
+  color: #e9e6df;
+  font-weight: normal;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.timetable th:first-child {
+  width: 130px;
+}
+
+.period-name {
+  margin-right: 5px;
+  font-family: Georgia, serif;
+  font-size: 16px;
+}
+
+.period-time {
+  color: #8f8c86;
+  font-size: 13px;
+}
+
+.timetable th.now,
+.timetable th.now .period-time {
+  color: #a8873a;
+}
+
+.timetable td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #eeeeee;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.timetable tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.day-cell {
+  white-space: nowrap;
+}
+
+.timetable tr.today {
+  background-color: #fbf4e4;
+}
+
+.timetable tr.today .day-cell {
+  color: #a8873a;
+  font-weight: bold;
+  box-shadow: inset 3px 0 0 #a8873a;
+}
+
+.homeroom-cell {
+  background-color: #f3efe4;
+}
+
+.lesson-cell {
+  outline-offset: -2px;
+  transition: filter 0.2s ease;
+}
+
+.lesson-cell:hover {
+  filter: brightness(0.95);
+}
+
+.cell-subject {
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.cell-muted {
+  color: #7c7c80;
+  font-size: 13px;
+}
+
+.cover-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background-color: #9f2a2a;
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.cell-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.cell-edit {
+  padding: 2px 8px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background-color: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cell-edit:hover {
+  border-color: #a8873a;
+}
+
+.cell-delete {
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: #9f2a2a;
+  font-size: 12px;
+  cursor: pointer;
+}
