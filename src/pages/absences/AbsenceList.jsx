@@ -27,6 +27,7 @@ function AbsenceList() {
   const [changingId, setChangingId] = useState(null);
   const [formData, setFormData] = useState({ staff: "" });
   const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
 
   const now = new Date();
   const today = now.toLocaleDateString("en-CA");
@@ -82,10 +83,17 @@ function AbsenceList() {
       await createAbsence({ staff: formData.staff, date: today });
       setFormData({ staff: "" });
       setError("");
+      setShowForm(false);
       loadAbsences();
     } catch (err) {
       setError(err.response.data.message);
     }
+  }
+
+  function handleCancel() {
+    setFormData({ staff: "" });
+    setError("");
+    setShowForm(false);
   }
 
   async function handleDelete(oneAbsence) {
@@ -289,36 +297,45 @@ function AbsenceList() {
       </h2>
       <p className="error">{error}</p>
 
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="staff">Teacher:</label>
-        <select
-          value={formData.staff}
-          onChange={handleChange}
-          name="staff"
-          id="staff"
-          required
-        >
-          <option value="">Select a teacher</option>
-          {presentStaff.map((oneStaff) => (
-            <option key={oneStaff._id} value={oneStaff._id}>
-              {oneStaff.name}
-            </option>
-          ))}
-          {absentStaff.length > 0 ? <hr /> : null}
-          {absentStaff.map((oneStaff) => (
-            <option
-              key={oneStaff._id}
-              value={oneStaff._id}
-              className="busy"
-              disabled
-            >
-              {oneStaff.name} (absent)
-            </option>
-          ))}
-        </select>
+      {!showForm ? (
+        <button onClick={() => setShowForm(true)}>+ Add Absence</button>
+      ) : null}
 
-        <button>Add Absence</button>
-      </form>
+      {showForm ? (
+        <form onSubmit={handleSubmit}>
+          <label htmlFor="staff">Teacher:</label>
+          <select
+            value={formData.staff}
+            onChange={handleChange}
+            name="staff"
+            id="staff"
+            required
+          >
+            <option value="">Select a teacher</option>
+            {presentStaff.map((oneStaff) => (
+              <option key={oneStaff._id} value={oneStaff._id}>
+                {oneStaff.name}
+              </option>
+            ))}
+            {absentStaff.length > 0 ? <hr /> : null}
+            {absentStaff.map((oneStaff) => (
+              <option
+                key={oneStaff._id}
+                value={oneStaff._id}
+                className="busy"
+                disabled
+              >
+                {oneStaff.name} (absent)
+              </option>
+            ))}
+          </select>
+
+          <button>Add Absence</button>
+          <button type="button" onClick={handleCancel}>
+            Cancel
+          </button>
+        </form>
+      ) : null}
 
       {absences.length === 0 ? <p>No absences today.</p> : null}
 
