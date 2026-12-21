@@ -1,7 +1,24 @@
-/* Shared styles used by more than one page */
+body {
+  margin: 0;
+  padding-top: 110px;
+  background-color: #ffffff;
+  color: #1f1f22;
+  font-family: Arial, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: Georgia, serif;
+  font-weight: normal;
+}
+
+.page {
+  padding: 24px 32px;
+}
 
 .error {
-  color: red;
+  color: #9f2a2a;
 }
 
 .side-panel {
