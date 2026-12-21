@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Navigate, Route, Routes } from "react-router";
+import { Toaster } from "react-hot-toast";
 import Navbar from "./components/Navbar";
 import Homepage from "./pages/Homepage";
 import SignInPage from "./pages/SigninPage";
@@ -37,6 +38,16 @@ function App() {
   return (
     <div>
       <Navbar user={user} handleLogout={handleLogout} />
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          style: {
+            background: "#1f1f22",
+            color: "#e9e6df",
+            border: "1px solid #a8873a",
+          },
+        }}
+      />
       <Routes>
         <Route path="/" element={<Homepage user={user} />} />
         <Route path="/sign-in" element={<SignInPage setUser={setUser} />} />

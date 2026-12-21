@@ -1,4 +1,6 @@
+import "../../CSS/Staff.css";
 import { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 import { getAllStaff, createStaff } from "../../services/staffService";
 import { getAllSubjects } from "../../services/subjectService";
 import { sendTimetableEmail } from "../../services/emailService";
@@ -60,6 +62,7 @@ function StaffList({ user }) {
     event.preventDefault();
     try {
       await createStaff(formData);
+      toast.success(`${formData.name} added`);
       setFormData({
         name: "",
         email: "",
@@ -105,46 +108,71 @@ function StaffList({ user }) {
       <p className="error">{error}</p>
 
       {user && !showForm ? (
-        <button onClick={() => setShowForm(true)}>+ Add Staff</button>
+        <button className="btn-main" onClick={() => setShowForm(true)}>
+          + Add Staff
+        </button>
       ) : null}
 
       {user && showForm ? (
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="name">Name:</label>
-          <input
-            type="text"
-            value={formData.name}
-            onChange={handleChange}
-            name="name"
-            id="name"
-            required
-          />
-
-          <label htmlFor="email">Email:</label>
-          <input
-            type="email"
-            value={formData.email}
-            onChange={handleChange}
-            name="email"
-            id="email"
-            required
-          />
-
-          <p>Subjects:</p>
-          {subjects.map((oneSubject) => (
-            <label key={oneSubject._id}>
+        <form className="form-card" onSubmit={handleSubmit}>
+          <div className="form-row">
+            <div>
+              <label htmlFor="name">Name</label>
               <input
-                type="checkbox"
-                value={oneSubject._id}
-                checked={isSubjectChecked(oneSubject._id)}
-                onChange={handleSubjectsChange}
+                type="text"
+                value={formData.name}
+                onChange={handleChange}
+                name="name"
+                id="name"
+                required
               />
-              {oneSubject.name}
-            </label>
-          ))}
+            </div>
 
-          <button>Add Staff</button>
-          <button type="button" onClick={handleCancel}>
+            <div>
+              <label htmlFor="email">Email</label>
+              <input
+                type="email"
+                value={formData.email}
+                onChange={handleChange}
+                name="email"
+                id="email"
+                required
+              />
+            </div>
+          </div>
+
+          <p className="form-label">Subjects</p>
+          <div className="chips">
+            {subjects.map((oneSubject) => (
+              <label
+                key={oneSubject._id}
+                className="chip"
+                style={
+                  isSubjectChecked(oneSubject._id)
+                    ? {
+                        backgroundColor: oneSubject.color,
+                        borderColor: oneSubject.color,
+                        color: "#ffffff",
+                      }
+                    : null
+                }
+              >
+                <input
+                  type="checkbox"
+                  value={oneSubject._id}
+                  checked={isSubjectChecked(oneSubject._id)}
+                  onChange={handleSubjectsChange}
+                />
+                {oneSubject.name}
+              </label>
+            ))}
+          </div>
+          <p className="chip-count">
+            {formData.subjects.length} subjects selected
+          </p>
+
+          <button className="btn-main">Add Staff</button>
+          <button type="button" className="btn-text" onClick={handleCancel}>
             Cancel
           </button>
         </form>
