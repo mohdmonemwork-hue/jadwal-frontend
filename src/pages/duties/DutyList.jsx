@@ -1,4 +1,7 @@
+import "../../CSS/Duty.css";
 import { useState, useEffect } from "react";
+import toast from "react-hot-toast";
+import { TbEdit, TbTrash, TbMapPin } from "react-icons/tb";
 import {
   getAllDuties,
   createDuty,
@@ -29,6 +32,7 @@ function DutyList({ user }) {
   const [showForm, setShowForm] = useState(false);
 
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"];
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long" });
 
   async function loadDuties() {
     const response = await getAllDuties();
@@ -103,8 +107,10 @@ function DutyList({ user }) {
     try {
       if (editingId) {
         await updateDuty(editingId, formData);
+        toast.success("Duty saved");
       } else {
         await createDuty(formData);
+        toast.success("Duty added");
       }
 
       clearForm();
@@ -151,6 +157,7 @@ function DutyList({ user }) {
 
     try {
       await deleteDuty(oneDuty._id);
+      toast.success("Duty deleted");
       clearForm();
       loadDuties();
     } catch (err) {
@@ -249,20 +256,6 @@ function DutyList({ user }) {
     return breakDuties;
   }
 
-  function getTeacherNames(oneDuty) {
-    let names = "";
-
-    for (let oneStaff of oneDuty.staff) {
-      if (names !== "") {
-        names = names + ", ";
-      }
-
-      names = names + oneStaff.name;
-    }
-
-    return names;
-  }
-
   const freeStaff = staff.filter((oneStaff) => !getBusyPlace(oneStaff));
 
   const busyStaff = staff.filter((oneStaff) => getBusyPlace(oneStaff));
@@ -273,120 +266,185 @@ function DutyList({ user }) {
 
   return (
     <div className="page duty-list">
-      <h1>Duties</h1>
-      <p className="error">{error}</p>
+      <div className="page-header">
+        <h1>Duties</h1>
 
-      {user && !showForm ? (
-        <button onClick={() => setShowForm(true)}>+ Add Duty</button>
-      ) : null}
-
-      {user && showForm ? (
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="day">Day:</label>
-          <select
-            value={formData.day}
-            onChange={handleTimeChange}
-            name="day"
-            id="day"
-            required
-          >
-            <option value="">Select a day</option>
-            {days.map((day) => (
-              <option key={day} value={day}>
-                {day}
-              </option>
-            ))}
-          </select>
-
-          <label htmlFor="period">Break:</label>
-          <select
-            value={formData.period}
-            onChange={handleTimeChange}
-            name="period"
-            id="period"
-            required
-          >
-            <option value="">Select a break</option>
-            {breakPeriods.map((onePeriod) => (
-              <option key={onePeriod._id} value={onePeriod._id}>
-                {onePeriod.name} - {getTimeSheetName(onePeriod.timeSheet)} (
-                {onePeriod.startTime})
-              </option>
-            ))}
-          </select>
-
-          <label htmlFor="room">Area:</label>
-          <select
-            value={formData.room}
-            onChange={handleChange}
-            name="room"
-            id="room"
-            required
-          >
-            <option value="">Select an area</option>
-            {rooms.map((oneRoom) => (
-              <option key={oneRoom._id} value={oneRoom._id}>
-                {oneRoom.name}
-              </option>
-            ))}
-          </select>
-
-          <p>Teachers:</p>
-          {freeStaff.map((oneStaff) => (
-            <label key={oneStaff._id}>
-              <input
-                type="checkbox"
-                value={oneStaff._id}
-                checked={isStaffChecked(oneStaff._id)}
-                onChange={handleStaffChange}
-              />
-              {oneStaff.name}
-            </label>
-          ))}
-          {busyStaff.length > 0 ? <hr /> : null}
-          {busyStaff.map((oneStaff) => (
-            <label key={oneStaff._id} className="busy">
-              <input type="checkbox" value={oneStaff._id} disabled />
-              {oneStaff.name} ({getBusyPlace(oneStaff)})
-            </label>
-          ))}
-
-          <button>{editingId ? "Save" : "Add Duty"}</button>
-          <button type="button" onClick={clearForm}>
-            Cancel
+        {user && !showForm ? (
+          <button className="btn-main" onClick={() => setShowForm(true)}>
+            + Add Duty
           </button>
-        </form>
-      ) : null}
+        ) : null}
+      </div>
 
-      {days.map((day) => (
-        <div key={day}>
-          <h2>{day}</h2>
+      {error ? <p className="error">{error}</p> : null}
 
-          {getDayBreaks(day).length === 0 ? <p>No duties</p> : null}
+      <div
+        className={user && showForm ? "duty-layout with-form" : "duty-layout"}
+      >
+        {user && showForm ? (
+          <form className="form-card duty-form" onSubmit={handleSubmit}>
+            <h3 className="form-title">
+              {editingId ? "Edit duty" : "Add duty"}
+            </h3>
 
-          {getDayBreaks(day).map((onePeriod) => (
-            <div key={onePeriod._id}>
-              <h3>
-                {onePeriod.name} ({onePeriod.startTime}-{onePeriod.endTime})
-              </h3>
-
-              {getBreakDuties(day, onePeriod._id).map((oneDuty) => (
-                <p key={oneDuty._id}>
-                  <b>{oneDuty.room.name}:</b> {getTeacherNames(oneDuty)}
-                  {user ? (
-                    <>
-                      <button onClick={() => handleEdit(oneDuty)}>Edit</button>
-                      <button onClick={() => handleDelete(oneDuty)}>
-                        Delete
-                      </button>
-                    </>
-                  ) : null}
-                </p>
+            <p className="form-label">Day</p>
+            <div className="chips pick-chips">
+              {days.map((day) => (
+                <label
+                  key={day}
+                  className={
+                    formData.day === day ? "pick-chip selected" : "pick-chip"
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="day"
+                    value={day}
+                    checked={formData.day === day}
+                    onChange={handleTimeChange}
+                    required
+                  />
+                  {day.slice(0, 3)}
+                </label>
               ))}
+            </div>
+
+            <label htmlFor="period">Break</label>
+            <select
+              value={formData.period}
+              onChange={handleTimeChange}
+              name="period"
+              id="period"
+              required
+            >
+              <option value="">Select a break</option>
+              {breakPeriods.map((onePeriod) => (
+                <option key={onePeriod._id} value={onePeriod._id}>
+                  {onePeriod.name} - {getTimeSheetName(onePeriod.timeSheet)} (
+                  {onePeriod.startTime})
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor="room">Area</label>
+            <select
+              value={formData.room}
+              onChange={handleChange}
+              name="room"
+              id="room"
+              required
+            >
+              <option value="">Select an area</option>
+              {rooms.map((oneRoom) => (
+                <option key={oneRoom._id} value={oneRoom._id}>
+                  {oneRoom.name}
+                </option>
+              ))}
+            </select>
+
+            <p className="form-label">Teachers</p>
+            <div className="chips pick-chips">
+              {freeStaff.map((oneStaff) => (
+                <label
+                  key={oneStaff._id}
+                  className={
+                    isStaffChecked(oneStaff._id)
+                      ? "pick-chip selected"
+                      : "pick-chip"
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    value={oneStaff._id}
+                    checked={isStaffChecked(oneStaff._id)}
+                    onChange={handleStaffChange}
+                  />
+                  {oneStaff.name}
+                </label>
+              ))}
+
+              {busyStaff.map((oneStaff) => (
+                <span key={oneStaff._id} className="pick-chip busy">
+                  {oneStaff.name} · {getBusyPlace(oneStaff)}
+                </span>
+              ))}
+            </div>
+
+            <button className="btn-main">
+              {editingId ? "Save" : "Add Duty"}
+            </button>
+            <button type="button" className="btn-text" onClick={clearForm}>
+              Cancel
+            </button>
+          </form>
+        ) : null}
+
+        <div className="day-cards">
+          {days.map((day) => (
+            <div
+              key={day}
+              className={day === today ? "day-card today" : "day-card"}
+            >
+              <h2 className="day-name">
+                {day}
+                {day === today ? (
+                  <span className="today-label">TODAY</span>
+                ) : null}
+              </h2>
+
+              {getDayBreaks(day).length === 0 ? (
+                <p className="muted">No duties</p>
+              ) : null}
+
+              <div className="break-grid">
+                {getDayBreaks(day).map((onePeriod) => (
+                  <div key={onePeriod._id} className="break-group">
+                    <p className="break-title">
+                      {onePeriod.name} · {onePeriod.startTime}–
+                      {onePeriod.endTime}
+                    </p>
+
+                    {getBreakDuties(day, onePeriod._id).map((oneDuty) => (
+                      <div key={oneDuty._id} className="duty-row">
+                        <div>
+                          <span className="area-tag">
+                            <TbMapPin /> {oneDuty.room.name}
+                          </span>
+
+                          {oneDuty.staff.map((oneStaff) => (
+                            <span key={oneStaff._id} className="teacher-chip">
+                              {oneStaff.name}
+                            </span>
+                          ))}
+                        </div>
+
+                        {user ? (
+                          <div className="row-buttons">
+                            <button
+                              className="row-edit"
+                              onClick={() => handleEdit(oneDuty)}
+                              title="Edit"
+                            >
+                              <TbEdit />
+                            </button>
+                            <button
+                              className="row-delete"
+                              onClick={() => handleDelete(oneDuty)}
+                              title="Delete"
+                            >
+                              <TbTrash />
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>
-      ))}
+      </div>
     </div>
   );
 }

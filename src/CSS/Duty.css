@@ -1,0 +1,189 @@
+.muted {
+  color: #7c7c80;
+}
+
+.duty-layout {
+  margin-top: 16px;
+}
+
+.duty-layout.with-form {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.duty-form {
+  margin: 0;
+}
+
+.form-title {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.form-card select {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #1f1f22;
+  background-color: #ffffff;
+}
+
+.form-card select:focus {
+  outline: none;
+  border-color: #a8873a;
+}
+
+.pick-chips {
+  margin-bottom: 16px;
+}
+
+.form-card .pick-chip {
+  display: inline-block;
+  margin: 0;
+  padding: 5px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #55555a;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.form-card .pick-chip.selected {
+  border-color: #1f1f22;
+  background-color: #1f1f22;
+  color: #e9e6df;
+}
+
+.form-card .pick-chip.busy {
+  opacity: 0.45;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.pick-chip input {
+  display: none;
+}
+
+.day-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.day-card {
+  padding: 14px 18px;
+  border: 1px solid #ebe8df;
+  border-radius: 8px;
+  background-color: #ffffff;
+}
+
+.day-card.today {
+  background-color: #fffbf2;
+}
+
+.day-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.day-card.today .day-name {
+  color: #a8873a;
+}
+
+.today-label {
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.break-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.break-group {
+  padding: 10px 12px;
+  border: 1px solid #f0ede5;
+  border-radius: 6px;
+}
+
+.break-title {
+  margin: 0 0 6px;
+  color: #7c7c80;
+  font-size: 13px;
+}
+
+.duty-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+}
+
+.area-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background-color: #1f1f22;
+  color: #e9e6df;
+  font-size: 13px;
+}
+
+.area-tag svg {
+  color: #a8873a;
+}
+
+.teacher-chip {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: #f0ede5;
+  color: #1f1f22;
+  font-size: 13px;
+}
+
+.row-buttons {
+  white-space: nowrap;
+}
+
+.row-edit,
+.row-delete {
+  padding: 4px;
+  border: none;
+  background: none;
+  font-size: 17px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.row-edit {
+  color: #a8873a;
+}
+
+.row-delete {
+  color: #9f2a2a;
+}
+
+.row-edit:hover,
+.row-delete:hover {
+  opacity: 0.6;
+}
