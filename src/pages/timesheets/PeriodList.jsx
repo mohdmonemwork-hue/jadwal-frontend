@@ -1,5 +1,8 @@
+import "../../CSS/Timesheet.css";
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router";
+import { Link, useParams } from "react-router";
+import toast from "react-hot-toast";
+import { TbEdit, TbTrash, TbBook, TbCoffee, TbHome } from "react-icons/tb";
 import { getTimeSheetById } from "../../services/timeSheetService";
 import {
   getAllPeriods,
@@ -19,10 +22,10 @@ function PeriodList() {
     endTime: "",
   });
   const [editingId, setEditingId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState("");
 
   const { timeSheetId } = useParams();
-  const navigate = useNavigate();
 
   async function loadPeriods() {
     const response = await getTimeSheetById(timeSheetId);
@@ -57,6 +60,7 @@ function PeriodList() {
       endTime: "",
     });
     setEditingId(null);
+    setShowForm(false);
   }
 
   function handleEdit(onePeriod) {
@@ -68,6 +72,7 @@ function PeriodList() {
       endTime: onePeriod.endTime,
     });
     setEditingId(onePeriod._id);
+    setShowForm(true);
   }
 
   async function handleSubmit(event) {
@@ -84,8 +89,10 @@ function PeriodList() {
 
       if (editingId) {
         await updatePeriod(editingId, periodData);
+        toast.success(`${formData.name || "Period"} saved`);
       } else {
         await createPeriod(periodData);
+        toast.success(`${formData.name || "Period"} added`);
       }
 
       clearForm();
@@ -108,6 +115,7 @@ function PeriodList() {
         clearForm();
       }
 
+      toast.success(`${onePeriod.name || "Period"} deleted`);
       setError("");
       loadPeriods();
     } catch (err) {
@@ -115,116 +123,220 @@ function PeriodList() {
     }
   }
 
+  function getRowClass(onePeriod) {
+    if (onePeriod._id === editingId) {
+      return "editing";
+    }
+
+    if (onePeriod.kind !== "Class") {
+      return "shaded";
+    }
+
+    return null;
+  }
+
   return (
     <div className="page period-list">
-      <h1>Periods</h1>
-      <p className="error">{error}</p>
-
       {timeSheet ? (
         <>
-          <h2>{timeSheet.name}</h2>
+          <div className="profile-banner">
+            <Link to={`/timesheets/${timeSheetId}`} className="back-link">
+              ← {timeSheet.name}
+            </Link>
 
-          <button onClick={() => navigate(`/timesheets/${timeSheetId}`)}>
-            Back to Time Sheet
-          </button>
+            <div className="banner-row">
+              <div>
+                <h2 className="banner-name">Manage Periods</h2>
+                <p className="banner-info">
+                  {timeSheet.name} · {periods.length} periods
+                </p>
+              </div>
 
-          <form onSubmit={handleSubmit}>
-            <label htmlFor="number">#:</label>
-            <input
-              type="number"
-              value={formData.number}
-              onChange={handleChange}
-              name="number"
-              id="number"
-              required
-            />
+              {!showForm ? (
+                <button className="btn-main" onClick={() => setShowForm(true)}>
+                  + Add Period
+                </button>
+              ) : null}
+            </div>
+          </div>
 
-            <label htmlFor="kind">Kind:</label>
-            <select
-              value={formData.kind}
-              onChange={handleChange}
-              name="kind"
-              id="kind"
-            >
-              <option value="Class">Class</option>
-              <option value="Break">Break</option>
-              <option value="Homeroom">Homeroom</option>
-            </select>
+          {error ? <p className="error">{error}</p> : null}
 
-            <label htmlFor="name">Name:</label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={handleChange}
-              name="name"
-              id="name"
-              placeholder="Break 1"
-            />
+          <div
+            className={showForm ? "period-layout with-form" : "period-layout"}
+          >
+            {showForm ? (
+              <form className="form-card period-form" onSubmit={handleSubmit}>
+                <h3 className="form-title">
+                  {editingId ? "Edit period" : "Add period"}
+                </h3>
 
-            <label htmlFor="startTime">Start:</label>
-            <input
-              type="time"
-              value={formData.startTime}
-              onChange={handleChange}
-              name="startTime"
-              id="startTime"
-              required
-            />
+                <div className="number-row">
+                  <div>
+                    <label htmlFor="number">#</label>
+                    <input
+                      type="number"
+                      value={formData.number}
+                      onChange={handleChange}
+                      name="number"
+                      id="number"
+                      required
+                    />
+                  </div>
 
-            <label htmlFor="endTime">End:</label>
-            <input
-              type="time"
-              value={formData.endTime}
-              onChange={handleChange}
-              name="endTime"
-              id="endTime"
-              required
-            />
+                  <div>
+                    <label htmlFor="name">Name</label>
+                    <input
+                      type="text"
+                      value={formData.name}
+                      onChange={handleChange}
+                      name="name"
+                      id="name"
+                      placeholder="Break 1"
+                    />
+                  </div>
+                </div>
 
-            <button>{editingId ? "Save" : "Add Period"}</button>
+                <p className="form-label">Kind</p>
+                <div className="chips kind-chips">
+                  <label
+                    className={
+                      formData.kind === "Class"
+                        ? "kind-chip selected"
+                        : "kind-chip"
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="kind"
+                      value="Class"
+                      checked={formData.kind === "Class"}
+                      onChange={handleChange}
+                    />
+                    <TbBook /> Class
+                  </label>
 
-            {editingId ? (
-              <button type="button" onClick={clearForm}>
-                Cancel
-              </button>
+                  <label
+                    className={
+                      formData.kind === "Break"
+                        ? "kind-chip selected"
+                        : "kind-chip"
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="kind"
+                      value="Break"
+                      checked={formData.kind === "Break"}
+                      onChange={handleChange}
+                    />
+                    <TbCoffee /> Break
+                  </label>
+
+                  <label
+                    className={
+                      formData.kind === "Homeroom"
+                        ? "kind-chip selected"
+                        : "kind-chip"
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="kind"
+                      value="Homeroom"
+                      checked={formData.kind === "Homeroom"}
+                      onChange={handleChange}
+                    />
+                    <TbHome /> Homeroom
+                  </label>
+                </div>
+
+                <div className="form-row">
+                  <div>
+                    <label htmlFor="startTime">Start</label>
+                    <input
+                      type="time"
+                      value={formData.startTime}
+                      onChange={handleChange}
+                      name="startTime"
+                      id="startTime"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="endTime">End</label>
+                    <input
+                      type="time"
+                      value={formData.endTime}
+                      onChange={handleChange}
+                      name="endTime"
+                      id="endTime"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <button className="btn-main">
+                  {editingId ? "Save" : "Add Period"}
+                </button>
+                <button type="button" className="btn-text" onClick={clearForm}>
+                  Cancel
+                </button>
+              </form>
             ) : null}
-          </form>
 
-          {periods.length === 0 ? (
-            <p>No periods yet.</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Kind</th>
-                  <th>Name</th>
-                  <th>Start</th>
-                  <th>End</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {periods.map((onePeriod) => (
-                  <tr key={onePeriod._id}>
-                    <td>{onePeriod.number}</td>
-                    <td>{onePeriod.kind}</td>
-                    <td>{onePeriod.name}</td>
-                    <td>{onePeriod.startTime}</td>
-                    <td>{onePeriod.endTime}</td>
-                    <td>
-                      <button onClick={() => handleEdit(onePeriod)}>
-                        Edit
-                      </button>
-                      <button onClick={() => handleDelete(onePeriod)}>
-                        Delete
-                      </button>
-                    </td>
+            {periods.length === 0 ? (
+              <p className="muted">No periods yet.</p>
+            ) : (
+              <table className="period-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Kind</th>
+                    <th>Name</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+                </thead>
+                <tbody>
+                  {periods.map((onePeriod) => (
+                    <tr key={onePeriod._id} className={getRowClass(onePeriod)}>
+                      <td>{onePeriod.number}</td>
+                      <td>
+                        <span className="kind">
+                          {onePeriod.kind === "Class" ? <TbBook /> : null}
+                          {onePeriod.kind === "Break" ? <TbCoffee /> : null}
+                          {onePeriod.kind === "Homeroom" ? <TbHome /> : null}
+                          {onePeriod.kind}
+                        </span>
+                      </td>
+                      <td>{onePeriod.name}</td>
+                      <td>{onePeriod.startTime}</td>
+                      <td>{onePeriod.endTime}</td>
+                      <td className="row-buttons">
+                        <button
+                          className="row-edit"
+                          onClick={() => handleEdit(onePeriod)}
+                          title="Edit"
+                        >
+                          <TbEdit />
+                        </button>
+                        <button
+                          className="row-delete"
+                          onClick={() => handleDelete(onePeriod)}
+                          title="Delete"
+                        >
+                          <TbTrash />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         </>
       ) : null}
     </div>

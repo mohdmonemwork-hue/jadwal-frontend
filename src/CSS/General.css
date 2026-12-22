@@ -132,7 +132,7 @@ h3 {
 .settings-page::after {
   content: "Settings";
 }
-css .form-card {
+.form-card {
   max-width: 560px;
   margin: 16px 0 24px;
   padding: 20px 22px;

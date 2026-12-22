@@ -1,0 +1,251 @@
+.muted {
+  color: #7c7c80;
+}
+
+.timesheet-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.timesheet-card {
+  display: block;
+  border: 1px solid #ebe8df;
+  background-color: #ffffff;
+  color: #1f1f22;
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.timesheet-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+}
+
+.timesheet-band {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 2px solid #a8873a;
+  background-color: #1f1f22;
+  color: #e9e6df;
+  font-family: Georgia, serif;
+  font-size: 18px;
+}
+
+.timesheet-band svg {
+  color: #a8873a;
+}
+
+.timesheet-body {
+  padding: 14px 16px;
+}
+
+.day-times {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: #55555a;
+  font-size: 13px;
+}
+
+.day-bar {
+  position: relative;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #f0ede5;
+}
+
+.day-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background-color: #a8873a;
+}
+
+.timesheet-info {
+  margin: 12px 0 0;
+  color: #7c7c80;
+  font-size: 14px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 24px 0 10px;
+}
+
+.section-title {
+  margin: 0;
+  color: #7c7c80;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+
+.manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.period-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid #ebe8df;
+  border-radius: 10px;
+  background-color: #ffffff;
+  font-size: 14px;
+}
+
+.period-table th {
+  padding: 12px 14px;
+  border-bottom: 2px solid #a8873a;
+  background-color: #1f1f22;
+  color: #e9e6df;
+  font-weight: normal;
+  text-align: left;
+}
+
+.period-table td {
+  padding: 11px 14px;
+  border-top: 1px solid #f0ede5;
+}
+
+.period-table tr.shaded {
+  background-color: #f6f4ef;
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kind svg {
+  color: #a8873a;
+  font-size: 16px;
+}
+
+.period-layout {
+  margin-top: 20px;
+}
+
+.period-layout.with-form {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.period-form {
+  margin: 0;
+}
+
+.form-title {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.number-row {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 10px;
+}
+
+.form-card input[type="time"] {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 14px;
+  padding: 7px 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #1f1f22;
+  background-color: #ffffff;
+}
+
+.form-card input[type="time"]:focus {
+  outline: none;
+  border-color: #a8873a;
+}
+
+.kind-chips {
+  margin-bottom: 14px;
+}
+
+.form-card .kind-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 5px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #55555a;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.form-card .kind-chip.selected {
+  border-color: #1f1f22;
+  background-color: #1f1f22;
+  color: #e9e6df;
+}
+
+.kind-chip input {
+  display: none;
+}
+
+.kind-chip svg {
+  color: #a8873a;
+}
+
+.period-table tr.editing {
+  background-color: #fbf4e4;
+}
+
+.period-table tr.editing td:first-child {
+  box-shadow: inset 3px 0 0 #a8873a;
+}
+
+.row-buttons {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.row-edit,
+.row-delete {
+  padding: 4px;
+  border: none;
+  background: none;
+  font-size: 17px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.row-edit {
+  color: #a8873a;
+}
+
+.row-delete {
+  color: #9f2a2a;
+}
+
+.row-edit:hover,
+.row-delete:hover {
+  opacity: 0.6;
+}

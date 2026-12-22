@@ -1,5 +1,14 @@
+import "../../CSS/Timesheet.css";
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router";
+import { Link, useParams, useNavigate } from "react-router";
+import toast from "react-hot-toast";
+import {
+  TbEdit,
+  TbListDetails,
+  TbBook,
+  TbCoffee,
+  TbHome,
+} from "react-icons/tb";
 import {
   getTimeSheetById,
   updateTimeSheet,
@@ -54,6 +63,7 @@ function TimeSheetDetails({ user }) {
     event.preventDefault();
     try {
       await updateTimeSheet(timeSheetId, formData);
+      toast.success(`${formData.name} saved`);
       setIsEditing(false);
       setError("");
       loadTimeSheet();
@@ -75,16 +85,78 @@ function TimeSheetDetails({ user }) {
     }
   }
 
+  function getDayStart() {
+    let dayStart = "";
+
+    for (let onePeriod of periods) {
+      if (dayStart === "" || onePeriod.startTime < dayStart) {
+        dayStart = onePeriod.startTime;
+      }
+    }
+
+    return dayStart;
+  }
+
+  function getDayEnd() {
+    let dayEnd = "";
+
+    for (let onePeriod of periods) {
+      if (dayEnd === "" || onePeriod.endTime > dayEnd) {
+        dayEnd = onePeriod.endTime;
+      }
+    }
+
+    return dayEnd;
+  }
+
+  function getLength(period) {
+    const start =
+      Number(period.startTime.split(":")[0]) * 60 +
+      Number(period.startTime.split(":")[1]);
+    const end =
+      Number(period.endTime.split(":")[0]) * 60 +
+      Number(period.endTime.split(":")[1]);
+    return end - start;
+  }
+
   return (
     <div className="page timesheet-details">
-      <h1>Time Sheet Details</h1>
-      <p className="error">{error}</p>
-
       {timeSheet ? (
         <>
+          <div className="profile-banner">
+            <Link to="/timesheets" className="back-link">
+              ← Time Sheets
+            </Link>
+
+            <div className="banner-row">
+              <div>
+                <h2 className="banner-name">{timeSheet.name}</h2>
+                <p className="banner-info">
+                  {periods.length} periods
+                  {periods.length > 0
+                    ? ` · ${getDayStart()} – ${getDayEnd()}`
+                    : null}
+                </p>
+              </div>
+
+              {user ? (
+                <div className="banner-buttons">
+                  <button className="banner-edit" onClick={handleEdit}>
+                    <TbEdit /> Edit
+                  </button>
+                  <button className="banner-delete" onClick={handleDelete}>
+                    Delete
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {error ? <p className="error">{error}</p> : null}
+
           {isEditing ? (
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="name">Name:</label>
+            <form className="form-card" onSubmit={handleSubmit}>
+              <label htmlFor="name">Name</label>
               <input
                 type="text"
                 value={formData.name}
@@ -94,36 +166,32 @@ function TimeSheetDetails({ user }) {
                 required
               />
 
-              <button>Save</button>
-              <button type="button" onClick={() => setIsEditing(false)}>
+              <button className="btn-main">Save</button>
+              <button
+                type="button"
+                className="btn-text"
+                onClick={() => setIsEditing(false)}
+              >
                 Cancel
               </button>
             </form>
-          ) : (
-            <>
-              <h2>{timeSheet.name}</h2>
+          ) : null}
 
-              {user ? (
-                <>
-                  <button onClick={handleEdit}>Edit</button>
-                  <button onClick={handleDelete}>Delete</button>
-                </>
-              ) : null}
-            </>
-          )}
+          <div className="section-header">
+            <h3 className="section-title">PERIODS</h3>
 
-          <h3>Periods</h3>
-
-          <button
-            onClick={() => navigate(`/timesheets/${timeSheetId}/periods`)}
-          >
-            Manage Periods
-          </button>
+            <button
+              className="btn-main manage-btn"
+              onClick={() => navigate(`/timesheets/${timeSheetId}/periods`)}
+            >
+              <TbListDetails /> Manage Periods
+            </button>
+          </div>
 
           {periods.length === 0 ? (
-            <p>No periods yet.</p>
+            <p className="muted">No periods yet.</p>
           ) : (
-            <table>
+            <table className="period-table">
               <thead>
                 <tr>
                   <th>#</th>
@@ -131,16 +199,28 @@ function TimeSheetDetails({ user }) {
                   <th>Name</th>
                   <th>Start</th>
                   <th>End</th>
+                  <th>Length</th>
                 </tr>
               </thead>
               <tbody>
                 {periods.map((onePeriod) => (
-                  <tr key={onePeriod._id}>
+                  <tr
+                    key={onePeriod._id}
+                    className={onePeriod.kind === "Class" ? null : "shaded"}
+                  >
                     <td>{onePeriod.number}</td>
-                    <td>{onePeriod.kind}</td>
+                    <td>
+                      <span className="kind">
+                        {onePeriod.kind === "Class" ? <TbBook /> : null}
+                        {onePeriod.kind === "Break" ? <TbCoffee /> : null}
+                        {onePeriod.kind === "Homeroom" ? <TbHome /> : null}
+                        {onePeriod.kind}
+                      </span>
+                    </td>
                     <td>{onePeriod.name}</td>
                     <td>{onePeriod.startTime}</td>
                     <td>{onePeriod.endTime}</td>
+                    <td className="muted">{getLength(onePeriod)} min</td>
                   </tr>
                 ))}
               </tbody>

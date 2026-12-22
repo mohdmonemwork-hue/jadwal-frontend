@@ -1,12 +1,17 @@
+import "../../CSS/Timesheet.css";
 import { useState, useEffect } from "react";
+import { Link } from "react-router";
+import toast from "react-hot-toast";
+import { TbClock } from "react-icons/tb";
 import {
   getAllTimeSheets,
   createTimeSheet,
 } from "../../services/timeSheetService";
-import { Link } from "react-router";
+import { getAllPeriods } from "../../services/periodService";
 
 function TimeSheetList({ user }) {
   const [timeSheets, setTimeSheets] = useState([]);
+  const [periods, setPeriods] = useState([]);
   const [formData, setFormData] = useState({
     name: "",
   });
@@ -16,6 +21,8 @@ function TimeSheetList({ user }) {
   async function loadTimeSheets() {
     const response = await getAllTimeSheets();
     setTimeSheets(response);
+    const allPeriods = await getAllPeriods();
+    setPeriods(allPeriods);
   }
 
   useEffect(() => {
@@ -30,6 +37,7 @@ function TimeSheetList({ user }) {
     event.preventDefault();
     try {
       await createTimeSheet(formData);
+      toast.success(`${formData.name} added`);
       setFormData({
         name: "",
       });
@@ -49,18 +57,69 @@ function TimeSheetList({ user }) {
     setShowForm(false);
   }
 
+  function countPeriods(timeSheetId) {
+    let count = 0;
+
+    for (let onePeriod of periods) {
+      if (onePeriod.timeSheet === timeSheetId) {
+        count++;
+      }
+    }
+
+    return count;
+  }
+
+  function getDayStart(timeSheetId) {
+    let dayStart = "";
+
+    for (let onePeriod of periods) {
+      if (onePeriod.timeSheet === timeSheetId) {
+        if (dayStart === "" || onePeriod.startTime < dayStart) {
+          dayStart = onePeriod.startTime;
+        }
+      }
+    }
+
+    return dayStart;
+  }
+
+  function getDayEnd(timeSheetId) {
+    let dayEnd = "";
+
+    for (let onePeriod of periods) {
+      if (onePeriod.timeSheet === timeSheetId) {
+        if (dayEnd === "" || onePeriod.endTime > dayEnd) {
+          dayEnd = onePeriod.endTime;
+        }
+      }
+    }
+
+    return dayEnd;
+  }
+
+  function getBarPlace(time) {
+    const minutes =
+      Number(time.split(":")[0]) * 60 + Number(time.split(":")[1]);
+    return ((minutes - 360) / 720) * 100;
+  }
+
   return (
     <div className="page timesheet-list">
-      <h1>Time Sheets</h1>
-      <p className="error">{error}</p>
+      <div className="page-header">
+        <h1>Time Sheets</h1>
 
-      {user && !showForm ? (
-        <button onClick={() => setShowForm(true)}>+ Add Time Sheet</button>
-      ) : null}
+        {user && !showForm ? (
+          <button className="btn-main" onClick={() => setShowForm(true)}>
+            + Add Time Sheet
+          </button>
+        ) : null}
+      </div>
+
+      {error ? <p className="error">{error}</p> : null}
 
       {user && showForm ? (
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="name">Name:</label>
+        <form className="form-card" onSubmit={handleSubmit}>
+          <label htmlFor="name">Name</label>
           <input
             type="text"
             value={formData.name}
@@ -71,21 +130,58 @@ function TimeSheetList({ user }) {
             required
           />
 
-          <button>Add Time Sheet</button>
-          <button type="button" onClick={handleCancel}>
+          <button className="btn-main">Add Time Sheet</button>
+          <button type="button" className="btn-text" onClick={handleCancel}>
             Cancel
           </button>
         </form>
       ) : null}
 
-      {timeSheets.length === 0 ? <p>No time sheets yet.</p> : null}
+      {timeSheets.length === 0 ? (
+        <p className="muted">No time sheets yet.</p>
+      ) : null}
 
-      {timeSheets.map((oneTimeSheet) => (
-        <div key={oneTimeSheet._id}>
-          <h2>{oneTimeSheet.name}</h2>
-          <Link to={`/timesheets/${oneTimeSheet._id}`}>Time Sheet Details</Link>
-        </div>
-      ))}
+      <div className="timesheet-grid">
+        {timeSheets.map((oneTimeSheet) => (
+          <Link
+            key={oneTimeSheet._id}
+            to={`/timesheets/${oneTimeSheet._id}`}
+            className="timesheet-card"
+          >
+            <div className="timesheet-band">
+              {oneTimeSheet.name}
+              <TbClock />
+            </div>
+
+            <div className="timesheet-body">
+              {countPeriods(oneTimeSheet._id) === 0 ? (
+                <p className="timesheet-info">No periods yet</p>
+              ) : (
+                <>
+                  <div className="day-times">
+                    <span>{getDayStart(oneTimeSheet._id)}</span>
+                    <span>{getDayEnd(oneTimeSheet._id)}</span>
+                  </div>
+
+                  <div className="day-bar">
+                    <div
+                      className="day-fill"
+                      style={{
+                        left: `${getBarPlace(getDayStart(oneTimeSheet._id))}%`,
+                        right: `${100 - getBarPlace(getDayEnd(oneTimeSheet._id))}%`,
+                      }}
+                    ></div>
+                  </div>
+
+                  <p className="timesheet-info">
+                    {countPeriods(oneTimeSheet._id)} periods
+                  </p>
+                </>
+              )}
+            </div>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
