@@ -16,6 +16,7 @@ import { getAllSessions } from "../../services/sessionService";
 import { getAllCovers } from "../../services/coverService";
 import { sendTimetableEmail } from "../../services/emailService";
 import Timetable from "../../components/Timetable";
+import { getTodayDate } from "../../components/date";
 
 function StaffDetails({ user }) {
   const [oneStaff, setOneStaff] = useState(null);
@@ -68,7 +69,7 @@ function StaffDetails({ user }) {
     const todayCovers = [];
 
     for (let oneCover of allCovers) {
-      if (oneCover.absence.date === new Date().toLocaleDateString("en-CA")) {
+      if (oneCover.absence.date === getTodayDate()) {
         todayCovers.push(oneCover);
 
         if (oneCover.substitute._id === staffId) {
@@ -232,7 +233,7 @@ function StaffDetails({ user }) {
 
     for (let oneSession of sessions) {
       if (oneSession.staff._id === staffId) {
-        count++;
+        count = count + 1;
       }
     }
 
@@ -244,7 +245,7 @@ function StaffDetails({ user }) {
 
     for (let oneCover of covers) {
       if (oneCover.substitute._id === staffId) {
-        count++;
+        count = count + 1;
       }
     }
 
@@ -360,7 +361,7 @@ function StaffDetails({ user }) {
             <>
               <div className="profile-banner">
                 <Link to="/staff" className="back-link">
-                  ← Staff
+                  Back to Staff
                 </Link>
 
                 <div className="banner-row">
@@ -369,7 +370,7 @@ function StaffDetails({ user }) {
                     <p className="banner-info">
                       {oneStaff.email}
                       {homeroomClass
-                        ? ` · Homeroom ${homeroomClass.name}`
+                        ? ` - Homeroom ${homeroomClass.name}`
                         : null}
                     </p>
                     <div>
@@ -462,7 +463,7 @@ function StaffDetails({ user }) {
                             {getDayDuty(day, onePeriod._id).room.name}
                           </span>
                         ) : (
-                          <span className="no-duty">—</span>
+                          <span className="no-duty">-</span>
                         )}
                       </td>
                     ))}

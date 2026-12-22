@@ -268,7 +268,7 @@ function StaffList({ user }) {
                 </td>
                 <td className="muted">{oneStaff.email}</td>
                 <td className="details-link">
-                  <Link to={`/staff/${oneStaff._id}`}>Details →</Link>
+                  <Link to={`/staff/${oneStaff._id}`}>Details</Link>
                 </td>
               </tr>
             ))}

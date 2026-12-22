@@ -18,6 +18,7 @@ import {
 } from "../../services/coverService";
 import { getAllDuties } from "../../services/dutyService";
 import { sendCoverEmail } from "../../services/emailService";
+import { getTodayDate } from "../../components/date";
 
 function AbsenceList() {
   const [absences, setAbsences] = useState([]);
@@ -32,7 +33,7 @@ function AbsenceList() {
   const [error, setError] = useState("");
 
   const now = new Date();
-  const today = now.toLocaleDateString("en-CA");
+  const today = getTodayDate();
   const todayName = now.toLocaleDateString("en-US", { weekday: "long" });
 
   async function loadAbsences() {
@@ -310,7 +311,7 @@ function AbsenceList() {
     for (let oneAbsence of absences) {
       for (let oneSession of getTodayLessons(oneAbsence.staff._id)) {
         if (getCover(oneAbsence, oneSession)) {
-          count++;
+          count = count + 1;
         }
       }
     }
@@ -328,7 +329,7 @@ function AbsenceList() {
         <div className="absence-title">
           <h1>Absences</h1>
           <span className="date-chip">
-            {todayName} · {today}
+            {todayName} - {today}
           </span>
         </div>
 
@@ -390,7 +391,7 @@ function AbsenceList() {
             <h2>
               {oneAbsence.staff.name}
               <span>
-                · {getTodayLessons(oneAbsence.staff._id).length} lessons today
+                - {getTodayLessons(oneAbsence.staff._id).length} lessons today
               </span>
             </h2>
 
@@ -411,7 +412,7 @@ function AbsenceList() {
             <div key={oneSession._id} className="lesson-row">
               <div className="lesson-info">
                 <b>
-                  {oneSession.period.startTime}–{oneSession.period.endTime}
+                  {oneSession.period.startTime}-{oneSession.period.endTime}
                 </b>
                 <span
                   className="subject-chip"
@@ -420,7 +421,7 @@ function AbsenceList() {
                   {oneSession.subject.name}
                 </span>
                 <span>
-                  {oneSession.class.name} · {oneSession.room.name}
+                  {oneSession.class.name} - {oneSession.room.name}
                 </span>
                 {getCover(oneAbsence, oneSession) ? (
                   <span className="badge covered">Covered</span>

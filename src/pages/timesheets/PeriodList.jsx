@@ -141,14 +141,14 @@ function PeriodList() {
         <>
           <div className="profile-banner">
             <Link to={`/timesheets/${timeSheetId}`} className="back-link">
-              ← {timeSheet.name}
+              Back to {timeSheet.name}
             </Link>
 
             <div className="banner-row">
               <div>
                 <h2 className="banner-name">Manage Periods</h2>
                 <p className="banner-info">
-                  {timeSheet.name} · {periods.length} periods
+                  {timeSheet.name} - {periods.length} periods
                 </p>
               </div>
 

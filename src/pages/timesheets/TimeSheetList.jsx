@@ -62,7 +62,7 @@ function TimeSheetList({ user }) {
 
     for (let onePeriod of periods) {
       if (onePeriod.timeSheet === timeSheetId) {
-        count++;
+        count = count + 1;
       }
     }
 

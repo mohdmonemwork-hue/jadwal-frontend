@@ -111,3 +111,11 @@
 .teacher-classes {
   filter: brightness(0.7);
 }
+
+.subject-table {
+  border-color: #ebe8df;
+}
+
+.subject-table tbody tr:nth-child(even) {
+  background-color: #f6f4ef;
+}

@@ -125,7 +125,7 @@ function TimeSheetDetails({ user }) {
         <>
           <div className="profile-banner">
             <Link to="/timesheets" className="back-link">
-              ← Time Sheets
+              Back to Time Sheets
             </Link>
 
             <div className="banner-row">
@@ -134,7 +134,7 @@ function TimeSheetDetails({ user }) {
                 <p className="banner-info">
                   {periods.length} periods
                   {periods.length > 0
-                    ? ` · ${getDayStart()} – ${getDayEnd()}`
+                    ? ` - ${getDayStart()} - ${getDayEnd()}`
                     : null}
                 </p>
               </div>

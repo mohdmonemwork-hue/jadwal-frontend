@@ -17,6 +17,8 @@ import { getSettings } from "../services/settingService";
 import { getAllSessions } from "../services/sessionService";
 import { getAllDuties } from "../services/dutyService";
 import { getAllCovers } from "../services/coverService";
+import { getAllClasses } from "../services/classService";
+import { getTodayDate } from "../components/date";
 
 const SNAP_DISTANCE = 20;
 const MARKER_INSET = 80;
@@ -127,10 +129,6 @@ function getSizeLabel(type) {
   return "Width (cm):";
 }
 
-function toMinutes(time) {
-  return Number(time.split(":")[0]) * 60 + Number(time.split(":")[1]);
-}
-
 function isArmTooThick(verticalArm, horizontalArm, width, height) {
   return verticalArm >= width || horizontalArm >= height;
 }
@@ -226,7 +224,7 @@ function Homepage({ user }) {
     const todayCovers = [];
 
     for (let oneCover of allCovers) {
-      if (oneCover.absence.date === newNow.toLocaleDateString("en-CA")) {
+      if (oneCover.absence.date === getTodayDate()) {
         todayCovers.push(oneCover);
       }
     }
@@ -347,31 +345,24 @@ function Homepage({ user }) {
     return nextDuty;
   }
 
-  function getMinutesUntil(startTime) {
-    const minutes = toMinutes(startTime) - toMinutes(time);
-
-    if (minutes < 60) {
-      return `in ${minutes} min`;
-    }
-
-    return `in ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-  }
-
   function countActiveCovers() {
     let count = 0;
 
     for (let oneSession of sessions) {
       if (getCover(oneSession._id)) {
-        count++;
+        count = count + 1;
       }
     }
 
     return count;
   }
 
-  function getRoomFill(oneRoom) {
+  function getRoomStyle(oneRoom) {
     if (!isEditing && getRoomSession(oneRoom._id)) {
-      return `${getRoomSession(oneRoom._id).subject.color}33`;
+      return {
+        fill: getRoomSession(oneRoom._id).subject.color,
+        fillOpacity: 0.25,
+      };
     }
 
     return null;
@@ -443,6 +434,41 @@ function Homepage({ user }) {
 
   async function handleSave() {
     try {
+      const allSessions = await getAllSessions();
+      const allDuties = await getAllDuties();
+      const allClasses = await getAllClasses();
+
+      for (let oneRoom of savedRooms) {
+        if (!findById(draftRooms, oneRoom._id)) {
+          let isUsed = false;
+
+          for (let oneSession of allSessions) {
+            if (oneSession.room && oneSession.room._id === oneRoom._id) {
+              isUsed = true;
+            }
+          }
+
+          for (let oneDuty of allDuties) {
+            if (oneDuty.room && oneDuty.room._id === oneRoom._id) {
+              isUsed = true;
+            }
+          }
+
+          for (let oneClass of allClasses) {
+            if (oneClass.homeRoom && oneClass.homeRoom._id === oneRoom._id) {
+              isUsed = true;
+            }
+          }
+
+          if (isUsed) {
+            setError(
+              `Cannot delete ${oneRoom.name}: it is still used by a class, lesson or duty`,
+            );
+            return;
+          }
+        }
+      }
+
       for (let oneRoom of savedRooms) {
         if (!findById(draftRooms, oneRoom._id)) {
           await deleteRoom(oneRoom._id);
@@ -851,7 +877,7 @@ function Homepage({ user }) {
         <div className="map-buttons">
           {!isEditing ? (
             <span className="map-clock">
-              <TbClock /> {todayName} · {time}
+              <TbClock /> {todayName} - {time}
             </span>
           ) : null}
 
@@ -908,7 +934,7 @@ function Homepage({ user }) {
                 {oneRoom.type === "circle" ? (
                   <circle
                     className={getShapeClass(oneRoom)}
-                    style={{ fill: getRoomFill(oneRoom) }}
+                    style={getRoomStyle(oneRoom)}
                     cx={oneRoom.x + oneRoom.width / 2}
                     cy={oneRoom.y + oneRoom.height / 2}
                     r={oneRoom.width / 2}
@@ -920,7 +946,7 @@ function Homepage({ user }) {
                 {oneRoom.type === "lshape" ? (
                   <polygon
                     className={getShapeClass(oneRoom)}
-                    style={{ fill: getRoomFill(oneRoom) }}
+                    style={getRoomStyle(oneRoom)}
                     points={getLShapePoints(oneRoom)}
                     onClick={() => handleRoomClick(oneRoom)}
                     onPointerDown={(event) => handlePointerDown(event, oneRoom)}
@@ -930,7 +956,7 @@ function Homepage({ user }) {
                 {isBox(oneRoom) ? (
                   <rect
                     className={getShapeClass(oneRoom)}
-                    style={{ fill: getRoomFill(oneRoom) }}
+                    style={getRoomStyle(oneRoom)}
                     x={oneRoom.x}
                     y={oneRoom.y}
                     width={oneRoom.width}
@@ -989,15 +1015,15 @@ function Homepage({ user }) {
                     {hoveredSession.subject.name}
                   </span>
                   <span className="card-muted">
-                    {hoveredSession.period.startTime}–
+                    {hoveredSession.period.startTime}-
                     {hoveredSession.period.endTime}
                   </span>
                   <p>
-                    {hoveredSession.class.name} · {hoveredSession.staff.name}
+                    {hoveredSession.class.name} - {hoveredSession.staff.name}
                   </p>
                   {getCover(hoveredSession._id) ? (
                     <span className="card-cover">
-                      Cover · {getCover(hoveredSession._id).substitute.name}
+                      Cover - {getCover(hoveredSession._id).substitute.name}
                     </span>
                   ) : null}
                 </div>
@@ -1006,8 +1032,8 @@ function Homepage({ user }) {
               {!hoveredSession && hoveredDuty ? (
                 <div className="card-block">
                   <p>
-                    Duty · {hoveredDuty.period.name} ·{" "}
-                    {hoveredDuty.period.startTime}–{hoveredDuty.period.endTime}
+                    Duty - {hoveredDuty.period.name} -{" "}
+                    {hoveredDuty.period.startTime}-{hoveredDuty.period.endTime}
                   </p>
                   <p className="card-muted">{getTeacherNames(hoveredDuty)}</p>
                 </div>
@@ -1028,17 +1054,17 @@ function Homepage({ user }) {
                       {nextSession.subject.name}
                     </span>
                     <span>
-                      {nextSession.class.name} · {nextSession.staff.name}
+                      {nextSession.class.name} - {nextSession.staff.name}
                     </span>
                     <p className="card-muted">
-                      {getMinutesUntil(nextSession.period.startTime)}
+                      at {nextSession.period.startTime}
                     </p>
                   </div>
                 ) : null}
 
                 {!nextSession && nextDuty ? (
                   <p className="card-block">
-                    Duty · {getMinutesUntil(nextDuty.period.startTime)}
+                    Duty at {nextDuty.period.startTime}
                   </p>
                 ) : null}
 
@@ -1054,7 +1080,7 @@ function Homepage({ user }) {
           <div className="now-panel">
             <h3>Now</h3>
             <p className="now-count">
-              {sessions.length} lessons · {duties.length} duties ·{" "}
+              {sessions.length} lessons - {duties.length} duties -{" "}
               {countActiveCovers()} covers
             </p>
 
@@ -1124,9 +1150,7 @@ function Homepage({ user }) {
 
               {selectedRoom.type === "lshape" ? (
                 <>
-                  <label htmlFor="edit-verticalArm">
-                    | arm thickness (cm):
-                  </label>
+                  <label htmlFor="edit-verticalArm">Vertical arm (cm):</label>
                   <input
                     type="number"
                     value={editData.verticalArm}
@@ -1138,7 +1162,7 @@ function Homepage({ user }) {
                   />
 
                   <label htmlFor="edit-horizontalArm">
-                    — arm thickness (cm):
+                    Horizontal arm (cm):
                   </label>
                   <input
                     type="number"
@@ -1152,7 +1176,9 @@ function Homepage({ user }) {
                 </>
               ) : null}
 
-              <p className="card-muted">Rotation: {selectedRoom.rotation}°</p>
+              <p className="card-muted">
+                Rotation: {selectedRoom.rotation} degrees
+              </p>
 
               <div className="panel-buttons">
                 <button className="btn-main">Apply</button>
@@ -1160,7 +1186,7 @@ function Homepage({ user }) {
                   type="button"
                   className="icon-action"
                   onClick={handleRotate}
-                  title="Rotate 90°"
+                  title="Rotate 90 degrees"
                 >
                   <TbRotateClockwise />
                 </button>
@@ -1240,7 +1266,7 @@ function Homepage({ user }) {
               <div key={oneFloor._id} className="list-row">
                 <span>
                   {oneFloor.name}{" "}
-                  <span className="card-muted">· order {oneFloor.order}</span>
+                  <span className="card-muted">- order {oneFloor.order}</span>
                 </span>
                 <button
                   type="button"
@@ -1349,9 +1375,7 @@ function Homepage({ user }) {
 
                     {formData.type === "lshape" ? (
                       <>
-                        <label htmlFor="verticalArm">
-                          | arm thickness (cm):
-                        </label>
+                        <label htmlFor="verticalArm">Vertical arm (cm):</label>
                         <input
                           type="number"
                           value={formData.verticalArm}
@@ -1363,7 +1387,7 @@ function Homepage({ user }) {
                         />
 
                         <label htmlFor="horizontalArm">
-                          — arm thickness (cm):
+                          Horizontal arm (cm):
                         </label>
                         <input
                           type="number"

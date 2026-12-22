@@ -98,7 +98,7 @@ function Timetable({
                         : "lesson-cell"
                     }
                     style={{
-                      backgroundColor: `${getCellSession(day, onePeriod).subject.color}1f`,
+                      borderLeft: `4px solid ${getCellSession(day, onePeriod).subject.color}`,
                       outline:
                         day === today && isNow(onePeriod)
                           ? "2px solid #a8873a"
@@ -110,7 +110,7 @@ function Timetable({
                     </span>
                     <br />
                     <span className="cell-muted">
-                      {getCellSession(day, onePeriod).class.name} ·{" "}
+                      {getCellSession(day, onePeriod).class.name} -{" "}
                       {getCellSession(day, onePeriod).room.name}
                     </span>
                     <br />
@@ -121,7 +121,7 @@ function Timetable({
                       <>
                         <br />
                         <span className="cover-badge">
-                          Cover ·{" "}
+                          Cover -{" "}
                           {
                             getCover(getCellSession(day, onePeriod)._id)
                               .substitute.name

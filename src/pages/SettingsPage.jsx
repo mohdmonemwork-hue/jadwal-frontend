@@ -46,7 +46,12 @@ function SettingsPage() {
   let previewHeight = 0;
 
   if (width > 0 && height > 0) {
-    const scale = Math.min(300 / width, 180 / height);
+    let scale = 300 / width;
+
+    if (180 / height < scale) {
+      scale = 180 / height;
+    }
+
     previewWidth = width * scale;
     previewHeight = height * scale;
   }
@@ -96,7 +101,7 @@ function SettingsPage() {
               style={{ width: previewWidth, height: previewHeight }}
             >
               <span>
-                {width} × {height} cm
+                {width} x {height} cm
               </span>
             </div>
           ) : (

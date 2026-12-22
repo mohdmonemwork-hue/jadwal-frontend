@@ -15,6 +15,7 @@ import { getAllStaff } from "../../services/staffService";
 import { getAllRooms } from "../../services/roomService";
 import { getAllCovers } from "../../services/coverService";
 import Timetable from "../../components/Timetable";
+import { getTodayDate } from "../../components/date";
 
 function ClassSessions() {
   const [oneClass, setOneClass] = useState(null);
@@ -81,7 +82,7 @@ function ClassSessions() {
     const todayCovers = [];
 
     for (let oneCover of allCovers) {
-      if (oneCover.absence.date === new Date().toLocaleDateString("en-CA")) {
+      if (oneCover.absence.date === getTodayDate()) {
         todayCovers.push(oneCover);
       }
     }
@@ -279,14 +280,14 @@ function ClassSessions() {
         <>
           <div className="profile-banner">
             <Link to={`/classes/${classId}`} className="back-link">
-              ← {oneClass.name}
+              Back to {oneClass.name}
             </Link>
 
             <div className="banner-row">
               <div>
                 <h2 className="banner-name">Manage Timetable</h2>
                 <p className="banner-info">
-                  {oneClass.name} · {oneClass.timeSheet.name} ·{" "}
+                  {oneClass.name} - {oneClass.timeSheet.name} -{" "}
                   {sessions.length} lessons
                 </p>
               </div>
@@ -324,7 +325,7 @@ function ClassSessions() {
                       onChange={handleTimeChange}
                       required
                     />
-                    {day.slice(0, 3)}
+                    {day}
                   </label>
                 ))}
               </div>

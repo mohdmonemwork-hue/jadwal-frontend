@@ -304,7 +304,7 @@ function DutyList({ user }) {
                     onChange={handleTimeChange}
                     required
                   />
-                  {day.slice(0, 3)}
+                  {day}
                 </label>
               ))}
             </div>
@@ -365,7 +365,7 @@ function DutyList({ user }) {
 
               {busyStaff.map((oneStaff) => (
                 <span key={oneStaff._id} className="pick-chip busy">
-                  {oneStaff.name} · {getBusyPlace(oneStaff)}
+                  {oneStaff.name} - {getBusyPlace(oneStaff)}
                 </span>
               ))}
             </div>
@@ -400,7 +400,7 @@ function DutyList({ user }) {
                 {getDayBreaks(day).map((onePeriod) => (
                   <div key={onePeriod._id} className="break-group">
                     <p className="break-title">
-                      {onePeriod.name} · {onePeriod.startTime}–
+                      {onePeriod.name} - {onePeriod.startTime}-
                       {onePeriod.endTime}
                     </p>
 

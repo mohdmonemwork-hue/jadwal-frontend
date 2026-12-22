@@ -127,15 +127,15 @@ function SubjectDetails({ user }) {
             style={{ backgroundColor: subject.color }}
           >
             <Link to="/subjects" className="back-link">
-              ← Subjects
+              Back to Subjects
             </Link>
 
             <div className="banner-row">
               <div>
                 <h2 className="banner-name">{subject.name}</h2>
                 <p className="banner-info">
-                  {teachers.length} teachers · {sessions.length} lessons a week
-                  · {getClassNames(null).length} classes
+                  {teachers.length} teachers - {sessions.length} lessons a week
+                  - {getClassNames(null).length} classes
                 </p>
               </div>
 
@@ -197,10 +197,7 @@ function SubjectDetails({ user }) {
           {teachers.length === 0 ? (
             <p className="muted">No teachers teach this subject yet.</p>
           ) : (
-            <table
-              className="subject-table"
-              style={{ borderColor: `${subject.color}55` }}
-            >
+            <table className="subject-table">
               <thead>
                 <tr>
                   <th style={{ backgroundColor: subject.color }}>Teacher</th>
@@ -208,23 +205,16 @@ function SubjectDetails({ user }) {
                 </tr>
               </thead>
               <tbody>
-                {teachers.map((oneTeacher, index) => (
-                  <tr
-                    key={oneTeacher._id}
-                    style={
-                      index % 2 === 1
-                        ? { backgroundColor: `${subject.color}0d` }
-                        : null
-                    }
-                  >
+                {teachers.map((oneTeacher) => (
+                  <tr key={oneTeacher._id}>
                     <td>{oneTeacher.name}</td>
                     <td
                       className="teacher-classes"
                       style={{ color: subject.color }}
                     >
                       {getClassNames(oneTeacher._id).length === 0
-                        ? "—"
-                        : getClassNames(oneTeacher._id).join(" · ")}
+                        ? "-"
+                        : getClassNames(oneTeacher._id).join(", ")}
                     </td>
                   </tr>
                 ))}

@@ -16,6 +16,7 @@ import { getAllPeriods } from "../../services/periodService";
 import { getAllSessions } from "../../services/sessionService";
 import { getAllCovers } from "../../services/coverService";
 import Timetable from "../../components/Timetable";
+import { getTodayDate } from "../../components/date";
 
 function ClassDetails() {
   const [oneClass, setOneClass] = useState(null);
@@ -81,7 +82,7 @@ function ClassDetails() {
     const todayCovers = [];
 
     for (let oneCover of allCovers) {
-      if (oneCover.absence.date === new Date().toLocaleDateString("en-CA")) {
+      if (oneCover.absence.date === getTodayDate()) {
         todayCovers.push(oneCover);
       }
     }
@@ -214,7 +215,7 @@ function ClassDetails() {
     for (let oneCover of covers) {
       for (let oneSession of sessions) {
         if (oneCover.session._id === oneSession._id) {
-          count++;
+          count = count + 1;
         }
       }
     }
@@ -240,7 +241,7 @@ function ClassDetails() {
         <>
           <div className="profile-banner">
             <Link to="/classes" className="back-link">
-              ← Classes
+              Back to Classes
             </Link>
 
             <div className="banner-row">

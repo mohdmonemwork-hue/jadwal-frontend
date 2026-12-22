@@ -67,7 +67,7 @@ function SubjectList({ user }) {
     for (let oneStaff of staff) {
       for (let oneSubject of oneStaff.subjects) {
         if (oneSubject._id === subjectId) {
-          count++;
+          count = count + 1;
         }
       }
     }
@@ -80,7 +80,7 @@ function SubjectList({ user }) {
 
     for (let oneSession of sessions) {
       if (oneSession.subject._id === subjectId) {
-        count++;
+        count = count + 1;
       }
     }
 
@@ -153,7 +153,7 @@ function SubjectList({ user }) {
             </div>
 
             <p className="subject-info">
-              {countTeachers(oneSubject._id)} teachers ·{" "}
+              {countTeachers(oneSubject._id)} teachers -{" "}
               {countLessons(oneSubject._id)} lessons a week
             </p>
           </Link>
