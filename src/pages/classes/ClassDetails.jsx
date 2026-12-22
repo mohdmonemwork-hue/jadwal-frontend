@@ -1,5 +1,8 @@
+import "../../CSS/Class.css";
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router";
+import { Link, useParams, useNavigate } from "react-router";
+import toast from "react-hot-toast";
+import { TbDoor, TbUser, TbClock, TbEdit, TbCalendarCog } from "react-icons/tb";
 import {
   getAllClasses,
   getClassById,
@@ -13,6 +16,7 @@ import { getAllPeriods } from "../../services/periodService";
 import { getAllSessions } from "../../services/sessionService";
 import { getAllCovers } from "../../services/coverService";
 import Timetable from "../../components/Timetable";
+import { getTodayDate } from "../../components/date";
 
 function ClassDetails() {
   const [oneClass, setOneClass] = useState(null);
@@ -78,7 +82,7 @@ function ClassDetails() {
     const todayCovers = [];
 
     for (let oneCover of allCovers) {
-      if (oneCover.absence.date === new Date().toLocaleDateString("en-CA")) {
+      if (oneCover.absence.date === getTodayDate()) {
         todayCovers.push(oneCover);
       }
     }
@@ -115,6 +119,7 @@ function ClassDetails() {
         homeroomTeacher: formData.homeroomTeacher || null,
         timeSheet: formData.timeSheet,
       });
+      toast.success(`${formData.name} saved`);
       setIsEditing(false);
       setError("");
       loadClass();
@@ -164,6 +169,60 @@ function ClassDetails() {
     return null;
   }
 
+  function countSubjects() {
+    const subjectIds = [];
+
+    for (let oneSession of sessions) {
+      let alreadyAdded = false;
+
+      for (let oneId of subjectIds) {
+        if (oneId === oneSession.subject._id) {
+          alreadyAdded = true;
+        }
+      }
+
+      if (!alreadyAdded) {
+        subjectIds.push(oneSession.subject._id);
+      }
+    }
+
+    return subjectIds.length;
+  }
+
+  function countTeachers() {
+    const staffIds = [];
+
+    for (let oneSession of sessions) {
+      let alreadyAdded = false;
+
+      for (let oneId of staffIds) {
+        if (oneId === oneSession.staff._id) {
+          alreadyAdded = true;
+        }
+      }
+
+      if (!alreadyAdded) {
+        staffIds.push(oneSession.staff._id);
+      }
+    }
+
+    return staffIds.length;
+  }
+
+  function countTodayCovers() {
+    let count = 0;
+
+    for (let oneCover of covers) {
+      for (let oneSession of sessions) {
+        if (oneCover.session._id === oneSession._id) {
+          count = count + 1;
+        }
+      }
+    }
+
+    return count;
+  }
+
   const freeRooms = rooms.filter((oneRoom) => !getRoomClass(oneRoom._id));
 
   const takenRooms = rooms.filter((oneRoom) => getRoomClass(oneRoom._id));
@@ -178,117 +237,179 @@ function ClassDetails() {
 
   return (
     <div className="page class-details">
-      <h1>Class Details</h1>
-      <p className="error">{error}</p>
-
       {oneClass ? (
         <>
+          <div className="profile-banner">
+            <Link to="/classes" className="back-link">
+              Back to Classes
+            </Link>
+
+            <div className="banner-row">
+              <div>
+                <h2 className="banner-name">{oneClass.name}</h2>
+                <p className="banner-info class-info">
+                  <span>
+                    <TbDoor /> {oneClass.homeRoom.name}
+                  </span>
+                  <span>
+                    <TbUser />{" "}
+                    {oneClass.homeroomTeacher
+                      ? oneClass.homeroomTeacher.name
+                      : "No homeroom teacher"}
+                  </span>
+                  <span>
+                    <TbClock /> {oneClass.timeSheet.name}
+                  </span>
+                </p>
+              </div>
+
+              <div className="banner-buttons">
+                <button className="banner-edit" onClick={handleEdit}>
+                  <TbEdit /> Edit
+                </button>
+                <button className="banner-delete" onClick={handleDelete}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {error ? <p className="error">{error}</p> : null}
+
           {isEditing ? (
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="name">Name:</label>
-              <input
-                type="text"
-                value={formData.name}
-                onChange={handleChange}
-                name="name"
-                id="name"
-                required
-              />
+            <form className="form-card" onSubmit={handleSubmit}>
+              <div className="form-row">
+                <div>
+                  <label htmlFor="name">Name</label>
+                  <input
+                    type="text"
+                    value={formData.name}
+                    onChange={handleChange}
+                    name="name"
+                    id="name"
+                    required
+                  />
+                </div>
 
-              <label htmlFor="homeRoom">Home Room:</label>
-              <select
-                value={formData.homeRoom}
-                onChange={handleChange}
-                name="homeRoom"
-                id="homeRoom"
-                required
-              >
-                <option value="">Select a room</option>
-                {freeRooms.map((oneRoom) => (
-                  <option key={oneRoom._id} value={oneRoom._id}>
-                    {oneRoom.name}
-                  </option>
-                ))}
-                {takenRooms.length > 0 ? <hr /> : null}
-                {takenRooms.map((oneRoom) => (
-                  <option
-                    key={oneRoom._id}
-                    value={oneRoom._id}
-                    className="busy"
-                    disabled
+                <div>
+                  <label htmlFor="homeRoom">Home Room</label>
+                  <select
+                    value={formData.homeRoom}
+                    onChange={handleChange}
+                    name="homeRoom"
+                    id="homeRoom"
+                    required
                   >
-                    {oneRoom.name} (home room of {getRoomClass(oneRoom._id)})
-                  </option>
-                ))}
-              </select>
+                    <option value="">Select a room</option>
+                    {freeRooms.map((oneRoom) => (
+                      <option key={oneRoom._id} value={oneRoom._id}>
+                        {oneRoom.name}
+                      </option>
+                    ))}
+                    {takenRooms.length > 0 ? <hr /> : null}
+                    {takenRooms.map((oneRoom) => (
+                      <option
+                        key={oneRoom._id}
+                        value={oneRoom._id}
+                        className="busy"
+                        disabled
+                      >
+                        {oneRoom.name} (home room of {getRoomClass(oneRoom._id)}
+                        )
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-              <label htmlFor="homeroomTeacher">Homeroom Teacher:</label>
-              <select
-                value={formData.homeroomTeacher}
-                onChange={handleChange}
-                name="homeroomTeacher"
-                id="homeroomTeacher"
-              >
-                <option value="">None</option>
-                {freeTeachers.map((oneStaff) => (
-                  <option key={oneStaff._id} value={oneStaff._id}>
-                    {oneStaff.name}
-                  </option>
-                ))}
-                {takenTeachers.length > 0 ? <hr /> : null}
-                {takenTeachers.map((oneStaff) => (
-                  <option
-                    key={oneStaff._id}
-                    value={oneStaff._id}
-                    className="busy"
-                    disabled
+              <div className="form-row">
+                <div>
+                  <label htmlFor="homeroomTeacher">Homeroom Teacher</label>
+                  <select
+                    value={formData.homeroomTeacher}
+                    onChange={handleChange}
+                    name="homeroomTeacher"
+                    id="homeroomTeacher"
                   >
-                    {oneStaff.name} (homeroom of {getTeacherClass(oneStaff._id)}
-                    )
-                  </option>
-                ))}
-              </select>
+                    <option value="">None</option>
+                    {freeTeachers.map((oneStaff) => (
+                      <option key={oneStaff._id} value={oneStaff._id}>
+                        {oneStaff.name}
+                      </option>
+                    ))}
+                    {takenTeachers.length > 0 ? <hr /> : null}
+                    {takenTeachers.map((oneStaff) => (
+                      <option
+                        key={oneStaff._id}
+                        value={oneStaff._id}
+                        className="busy"
+                        disabled
+                      >
+                        {oneStaff.name} (homeroom of{" "}
+                        {getTeacherClass(oneStaff._id)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <label htmlFor="timeSheet">Time Sheet:</label>
-              <select
-                value={formData.timeSheet}
-                onChange={handleChange}
-                name="timeSheet"
-                id="timeSheet"
-                required
+                <div>
+                  <label htmlFor="timeSheet">Time Sheet</label>
+                  <select
+                    value={formData.timeSheet}
+                    onChange={handleChange}
+                    name="timeSheet"
+                    id="timeSheet"
+                    required
+                  >
+                    <option value="">Select a time sheet</option>
+                    {timeSheets.map((oneTimeSheet) => (
+                      <option key={oneTimeSheet._id} value={oneTimeSheet._id}>
+                        {oneTimeSheet.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <button className="btn-main">Save</button>
+              <button
+                type="button"
+                className="btn-text"
+                onClick={() => setIsEditing(false)}
               >
-                <option value="">Select a time sheet</option>
-                {timeSheets.map((oneTimeSheet) => (
-                  <option key={oneTimeSheet._id} value={oneTimeSheet._id}>
-                    {oneTimeSheet.name}
-                  </option>
-                ))}
-              </select>
-
-              <button>Save</button>
-              <button type="button" onClick={() => setIsEditing(false)}>
                 Cancel
               </button>
             </form>
           ) : (
             <>
-              <h2>{oneClass.name}</h2>
-              <p>
-                <b>Home Room:</b> {oneClass.homeRoom.name}
-              </p>
-              <p>
-                <b>Homeroom Teacher:</b>{" "}
-                {oneClass.homeroomTeacher
-                  ? oneClass.homeroomTeacher.name
-                  : "None"}
-              </p>
-              <p>
-                <b>Time Sheet:</b> {oneClass.timeSheet.name}
-              </p>
-              <h3>Timetable</h3>
+              <div className="summary-row">
+                <p>
+                  <span>{sessions.length}</span>lessons a week
+                </p>
+                <p>
+                  <span>{countSubjects()}</span>subjects
+                </p>
+                <p>
+                  <span>{countTeachers()}</span>teachers
+                </p>
+                <p>
+                  <span>{countTodayCovers()}</span>covers today
+                </p>
+              </div>
+
+              <div className="section-header">
+                <h3 className="section-title">TIMETABLE</h3>
+
+                <button
+                  className="btn-main manage-btn"
+                  onClick={() => navigate(`/classes/${classId}/sessions`)}
+                >
+                  <TbCalendarCog /> Manage Timetable
+                </button>
+              </div>
 
               {periods.length === 0 ? (
-                <p> no periods yet</p>
+                <p className="muted">No periods yet.</p>
               ) : (
                 <Timetable
                   periods={periods}
@@ -302,14 +423,6 @@ function ClassDetails() {
                   covers={covers}
                 />
               )}
-
-              <button onClick={() => navigate(`/classes/${classId}/sessions`)}>
-                Manage Timetable
-              </button>
-
-              <button onClick={handleEdit}>Edit</button>
-
-              <button onClick={handleDelete}>Delete</button>
             </>
           )}
         </>

@@ -1,0 +1,156 @@
+.staff-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #ffffff;
+  font-size: 14px;
+}
+
+.staff-table th {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e7e7e7;
+  color: #7c7c80;
+  font-weight: normal;
+  text-align: left;
+}
+
+.staff-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #f0ede5;
+}
+
+.staff-table tbody tr:hover {
+  background-color: #fbfaf6;
+}
+
+.staff-table .muted {
+  color: #7c7c80;
+}
+
+.details-link {
+  text-align: right;
+}
+
+.details-link a {
+  color: #a8873a;
+  text-decoration: none;
+}
+
+.details-link a:hover {
+  text-decoration: underline;
+}
+
+.banner-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #55555a;
+  border-radius: 50%;
+  background: none;
+  color: #a8873a;
+  font-size: 17px;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.banner-icon:hover {
+  border-color: #a8873a;
+}
+
+.summary-row {
+  display: flex;
+  gap: 28px;
+  margin: 14px 0 10px;
+}
+
+.summary-row p {
+  margin: 0;
+  color: #55555a;
+  font-size: 13px;
+}
+
+.summary-row span {
+  margin-right: 4px;
+  font-family: Georgia, serif;
+  font-size: 22px;
+  color: #1f1f22;
+}
+
+.duty-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid #ebe8df;
+  border-radius: 10px;
+  background-color: #ffffff;
+  font-size: 14px;
+}
+
+.duty-table th {
+  padding: 12px 10px;
+  border-bottom: 2px solid #a8873a;
+  background-color: #1f1f22;
+  color: #e9e6df;
+  font-weight: normal;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.duty-break {
+  margin-right: 5px;
+  font-family: Georgia, serif;
+  font-size: 15px;
+}
+
+.duty-time {
+  color: #8f8c86;
+  font-size: 13px;
+}
+
+.duty-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #eeeeee;
+  text-align: center;
+}
+
+.duty-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.duty-day {
+  width: 130px;
+  color: #1f1f22;
+  font-size: 14px;
+}
+
+.duty-table tr.today {
+  background-color: #fbf4e4;
+}
+
+.duty-table tr.today .duty-day {
+  color: #a8873a;
+  font-weight: bold;
+  box-shadow: inset 3px 0 0 #a8873a;
+}
+
+.area-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background-color: #1f1f22;
+  color: #e9e6df;
+  font-size: 14px;
+}
+
+.area-tag svg {
+  color: #a8873a;
+}
+
+.no-duty {
+  color: #b5ae9e;
+}

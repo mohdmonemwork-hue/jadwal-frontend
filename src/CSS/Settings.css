@@ -1,0 +1,37 @@
+.settings-card h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+
+.building-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 220px;
+  margin-bottom: 18px;
+  border: 1px dashed #d9d4c4;
+  border-radius: 8px;
+  background-color: #ffffff;
+}
+
+.building-shape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #1f1f22;
+  border-radius: 4px;
+  background-color: #f6f4ef;
+  transition:
+    width 0.3s ease,
+    height 0.3s ease;
+}
+
+.building-shape span {
+  color: #55555a;
+  font-size: 13px;
+}
+
+.building-empty {
+  color: #b5ae9e;
+  font-size: 13px;
+}

@@ -1,4 +1,7 @@
+import "../../CSS/Absence.css";
 import { useState, useEffect } from "react";
+import toast from "react-hot-toast";
+import { TbSwitchHorizontal, TbMail, TbX, TbTrash } from "react-icons/tb";
 import {
   getAllAbsences,
   createAbsence,
@@ -15,6 +18,7 @@ import {
 } from "../../services/coverService";
 import { getAllDuties } from "../../services/dutyService";
 import { sendCoverEmail } from "../../services/emailService";
+import { getTodayDate } from "../../components/date";
 
 function AbsenceList() {
   const [absences, setAbsences] = useState([]);
@@ -29,7 +33,7 @@ function AbsenceList() {
   const [error, setError] = useState("");
 
   const now = new Date();
-  const today = now.toLocaleDateString("en-CA");
+  const today = getTodayDate();
   const todayName = now.toLocaleDateString("en-US", { weekday: "long" });
 
   async function loadAbsences() {
@@ -80,6 +84,7 @@ function AbsenceList() {
     event.preventDefault();
     try {
       await createAbsence({ staff: formData.staff, date: today });
+      toast.success(`${getStaffName(formData.staff)} marked absent`);
       setFormData({ staff: "" });
       setError("");
       loadAbsences();
@@ -95,6 +100,7 @@ function AbsenceList() {
 
     try {
       await deleteAbsence(oneAbsence._id);
+      toast.success("Absence deleted");
       setError("");
       loadAbsences();
     } catch (err) {
@@ -148,6 +154,7 @@ function AbsenceList() {
         await createCover(coverData);
       }
 
+      toast.success("Cover saved");
       setChangingId(null);
       setError("");
       loadAbsences();
@@ -159,7 +166,7 @@ function AbsenceList() {
   async function handleSendEmail(oneCover) {
     try {
       const response = await sendCoverEmail(oneCover._id);
-      window.alert(response.message);
+      toast.success(response.message);
     } catch (err) {
       setError(err.response.data.message);
     }
@@ -174,6 +181,7 @@ function AbsenceList() {
 
     try {
       await deleteCover(oneCover._id);
+      toast.success("Cover removed");
       setError("");
       loadAbsences();
     } catch (err) {
@@ -277,96 +285,191 @@ function AbsenceList() {
     return todayLessons;
   }
 
+  function getStaffName(staffId) {
+    for (let oneStaff of staff) {
+      if (oneStaff._id === staffId) {
+        return oneStaff.name;
+      }
+    }
+
+    return "";
+  }
+
+  function countLessons() {
+    let count = 0;
+
+    for (let oneAbsence of absences) {
+      count = count + getTodayLessons(oneAbsence.staff._id).length;
+    }
+
+    return count;
+  }
+
+  function countCovered() {
+    let count = 0;
+
+    for (let oneAbsence of absences) {
+      for (let oneSession of getTodayLessons(oneAbsence.staff._id)) {
+        if (getCover(oneAbsence, oneSession)) {
+          count = count + 1;
+        }
+      }
+    }
+
+    return count;
+  }
+
   const presentStaff = staff.filter((oneStaff) => !isAbsent(oneStaff._id));
 
   const absentStaff = staff.filter((oneStaff) => isAbsent(oneStaff._id));
 
   return (
     <div className="page absence-list">
-      <h1>Absences</h1>
-      <h2>
-        {todayName} {today}
-      </h2>
-      <p className="error">{error}</p>
+      <div className="page-header">
+        <div className="absence-title">
+          <h1>Absences</h1>
+          <span className="date-chip">
+            {todayName} - {today}
+          </span>
+        </div>
 
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="staff">Teacher:</label>
-        <select
-          value={formData.staff}
-          onChange={handleChange}
-          name="staff"
-          id="staff"
-          required
-        >
-          <option value="">Select a teacher</option>
-          {presentStaff.map((oneStaff) => (
-            <option key={oneStaff._id} value={oneStaff._id}>
-              {oneStaff.name}
-            </option>
-          ))}
-          {absentStaff.length > 0 ? <hr /> : null}
-          {absentStaff.map((oneStaff) => (
-            <option
-              key={oneStaff._id}
-              value={oneStaff._id}
-              className="busy"
-              disabled
-            >
-              {oneStaff.name} (absent)
-            </option>
-          ))}
-        </select>
+        <form className="absence-add" onSubmit={handleSubmit}>
+          <select
+            value={formData.staff}
+            onChange={handleChange}
+            name="staff"
+            id="staff"
+            required
+          >
+            <option value="">Select a teacher</option>
+            {presentStaff.map((oneStaff) => (
+              <option key={oneStaff._id} value={oneStaff._id}>
+                {oneStaff.name}
+              </option>
+            ))}
+            {absentStaff.length > 0 ? <hr /> : null}
+            {absentStaff.map((oneStaff) => (
+              <option
+                key={oneStaff._id}
+                value={oneStaff._id}
+                className="busy"
+                disabled
+              >
+                {oneStaff.name} (absent)
+              </option>
+            ))}
+          </select>
 
-        <button>Add Absence</button>
-      </form>
+          <button className="btn-main">+ Add Absence</button>
+        </form>
+      </div>
 
-      {absences.length === 0 ? <p>No absences today.</p> : null}
+      <div className="summary-row">
+        <p>
+          <span>{absences.length}</span>absent
+        </p>
+        <p>
+          <span>{countLessons()}</span>lessons
+        </p>
+        <p>
+          <span>{countCovered()}</span>covered
+        </p>
+        <p className="need-cover">
+          <span>{countLessons() - countCovered()}</span>need cover
+        </p>
+      </div>
+
+      {error ? <p className="error">{error}</p> : null}
+
+      {absences.length === 0 ? (
+        <p className="muted">No absences today.</p>
+      ) : null}
 
       {absences.map((oneAbsence) => (
-        <div key={oneAbsence._id}>
-          <h3>{oneAbsence.staff.name}</h3>
+        <div key={oneAbsence._id} className="absence-card">
+          <div className="absence-head">
+            <h2>
+              {oneAbsence.staff.name}
+              <span>
+                - {getTodayLessons(oneAbsence.staff._id).length} lessons today
+              </span>
+            </h2>
+
+            <button
+              className="head-delete"
+              onClick={() => handleDelete(oneAbsence)}
+              title="Delete absence"
+            >
+              <TbTrash />
+            </button>
+          </div>
 
           {getTodayLessons(oneAbsence.staff._id).length === 0 ? (
-            <p>No lessons today.</p>
+            <p className="muted lesson-empty">No lessons today.</p>
           ) : null}
 
           {getTodayLessons(oneAbsence.staff._id).map((oneSession) => (
-            <p key={oneSession._id}>
-              {oneSession.period.startTime}-{oneSession.period.endTime} -{" "}
-              {oneSession.class.name} - {oneSession.subject.name} -{" "}
-              {oneSession.room.name}
-              <br />
+            <div key={oneSession._id} className="lesson-row">
+              <div className="lesson-info">
+                <b>
+                  {oneSession.period.startTime}-{oneSession.period.endTime}
+                </b>
+                <span
+                  className="subject-chip"
+                  style={{ backgroundColor: oneSession.subject.color }}
+                >
+                  {oneSession.subject.name}
+                </span>
+                <span>
+                  {oneSession.class.name} - {oneSession.room.name}
+                </span>
+                {getCover(oneAbsence, oneSession) ? (
+                  <span className="badge covered">Covered</span>
+                ) : (
+                  <span className="badge needs">Needs cover</span>
+                )}
+              </div>
+
               {getCover(oneAbsence, oneSession) &&
               changingId !== oneSession._id ? (
-                <>
-                  Covered by {getCover(oneAbsence, oneSession).substitute.name}
+                <div className="lesson-cover">
+                  <span>
+                    Covered by{" "}
+                    <b>{getCover(oneAbsence, oneSession).substitute.name}</b>
+                  </span>
                   <button
+                    className="cover-icon"
                     onClick={() =>
                       handleChangeClick(
                         getCover(oneAbsence, oneSession),
                         oneSession,
                       )
                     }
+                    title="Change"
                   >
-                    Change
+                    <TbSwitchHorizontal />
                   </button>
                   <button
-                    onClick={() =>
-                      handleRemoveCover(getCover(oneAbsence, oneSession))
-                    }
-                  >
-                    Remove
-                  </button>
-                  <button
+                    className="cover-icon"
                     onClick={() =>
                       handleSendEmail(getCover(oneAbsence, oneSession))
                     }
+                    title="Send email"
                   >
-                    Send email
+                    <TbMail />
                   </button>
-                </>
+                  <button
+                    className="cover-icon remove"
+                    onClick={() =>
+                      handleRemoveCover(getCover(oneAbsence, oneSession))
+                    }
+                    title="Remove"
+                  >
+                    <TbX />
+                  </button>
+                </div>
               ) : (
-                <>
+                <div className="lesson-cover">
                   <select
                     value={substitutes[oneSession._id] || ""}
                     onChange={handleSubstituteChange}
@@ -391,19 +494,23 @@ function AbsenceList() {
                     ))}
                   </select>
                   <button
+                    className="btn-main"
                     onClick={() => handleSaveCover(oneAbsence, oneSession)}
                   >
                     Save
                   </button>
                   {getCover(oneAbsence, oneSession) ? (
-                    <button onClick={() => setChangingId(null)}>Cancel</button>
+                    <button
+                      className="btn-text"
+                      onClick={() => setChangingId(null)}
+                    >
+                      Cancel
+                    </button>
                   ) : null}
-                </>
+                </div>
               )}
-            </p>
+            </div>
           ))}
-
-          <button onClick={() => handleDelete(oneAbsence)}>Delete</button>
         </div>
       ))}
     </div>

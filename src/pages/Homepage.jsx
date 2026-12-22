@@ -1,5 +1,6 @@
 import "../CSS/Map.css";
 import { useState, useEffect, useRef } from "react";
+import { TbClock, TbEdit, TbTrash, TbRotateClockwise } from "react-icons/tb";
 import {
   getAllRooms,
   createRoom,
@@ -16,9 +17,18 @@ import { getSettings } from "../services/settingService";
 import { getAllSessions } from "../services/sessionService";
 import { getAllDuties } from "../services/dutyService";
 import { getAllCovers } from "../services/coverService";
+import { getAllClasses } from "../services/classService";
+import { getTodayDate } from "../components/date";
 
 const SNAP_DISTANCE = 20;
 const MARKER_INSET = 80;
+
+const SHAPES = [
+  { type: "rectangle", label: "Rectangle" },
+  { type: "square", label: "Square" },
+  { type: "circle", label: "Circle" },
+  { type: "lshape", label: "L-shape" },
+];
 
 function getLShapePoints(room) {
   const x = room.x;
@@ -50,9 +60,15 @@ function getNamePosition(room) {
   const topSide = room.y + room.horizontalArm / 2;
   const bottomSide = room.y + room.height - room.horizontalArm / 2;
 
-  if (room.rotation === 90) return { x: leftSide, y: topSide };
-  if (room.rotation === 180) return { x: rightSide, y: topSide };
-  if (room.rotation === 270) return { x: rightSide, y: bottomSide };
+  if (room.rotation === 90) {
+    return { x: leftSide, y: topSide };
+  }
+  if (room.rotation === 180) {
+    return { x: rightSide, y: topSide };
+  }
+  if (room.rotation === 270) {
+    return { x: rightSide, y: bottomSide };
+  }
   return { x: leftSide, y: bottomSide };
 }
 
@@ -79,31 +95,42 @@ function getMarkerPosition(room) {
   };
 }
 
-const SHAPES = [
-  { type: "rectangle", label: "Rectangle" },
-  { type: "square", label: "Square" },
-  { type: "circle", label: "Circle" },
-  { type: "lshape", label: "L-shape" },
-];
-
-function ShapeIcon({ type }) {
-  return (
-    <svg viewBox="0 0 40 40" width="40" height="40">
-      {type === "rectangle" ? (
-        <rect x="4" y="10" width="32" height="20" />
-      ) : type === "square" ? (
-        <rect x="8" y="8" width="24" height="24" />
-      ) : type === "circle" ? (
-        <circle cx="20" cy="20" r="14" />
-      ) : (
-        <polygon points="6,4 16,4 16,26 34,26 34,36 6,36" />
-      )}
-    </svg>
-  );
+function sortFloors(floorList) {
+  const sortedFloors = [...floorList];
+  sortedFloors.sort((a, b) => Number(a.order) - Number(b.order));
+  return sortedFloors;
 }
 
-function sortByOrder(floorList) {
-  return [...floorList].sort((a, b) => Number(a.order) - Number(b.order));
+function findById(list, id) {
+  for (let oneItem of list) {
+    if (oneItem._id === id) {
+      return oneItem;
+    }
+  }
+
+  return null;
+}
+
+function hasHeight(type) {
+  return type === "rectangle" || type === "lshape";
+}
+
+function isBox(room) {
+  return room.type !== "circle" && room.type !== "lshape";
+}
+
+function getSizeLabel(type) {
+  if (type === "square") {
+    return "Side (cm):";
+  }
+  if (type === "circle") {
+    return "Diameter (cm):";
+  }
+  return "Width (cm):";
+}
+
+function isArmTooThick(verticalArm, horizontalArm, width, height) {
+  return verticalArm >= width || horizontalArm >= height;
 }
 
 function Homepage({ user }) {
@@ -143,15 +170,20 @@ function Homepage({ user }) {
   const [duties, setDuties] = useState([]);
   const [covers, setCovers] = useState([]);
   const [hoveredRoom, setHoveredRoom] = useState(null);
+  const [todaySessions, setTodaySessions] = useState([]);
+  const [todayDuties, setTodayDuties] = useState([]);
+  const [now, setNow] = useState(new Date());
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0, width: 0 });
+
+  const todayName = now.toLocaleDateString("en-US", { weekday: "long" });
+  const time = now.toTimeString().slice(0, 5);
 
   const rooms = isEditing ? draftRooms : savedRooms;
-  const selectedRoom = draftRooms.find((room) => room._id === selectedId);
-
-  const floors = sortByOrder(isEditing ? draftFloors : savedFloors);
-  const currentFloor =
-    floors.find((floor) => floor._id === currentFloorId) || floors[0];
+  const selectedRoom = findById(draftRooms, selectedId);
+  const floors = sortFloors(isEditing ? draftFloors : savedFloors);
+  const currentFloor = findById(floors, currentFloorId) || floors[0];
   const floorRooms = currentFloor
-    ? rooms.filter((room) => room.floor === currentFloor._id)
+    ? rooms.filter((oneRoom) => oneRoom.floor === currentFloor._id)
     : [];
 
   async function loadRooms() {
@@ -172,23 +204,27 @@ function Homepage({ user }) {
 
   async function loadSessions() {
     const allSessions = await getAllSessions();
-    const now = new Date();
-    const today = now.toLocaleDateString("en-US", { weekday: "long" });
-    const time = now.toTimeString().slice(0, 5);
+    const newNow = new Date();
+    const today = newNow.toLocaleDateString("en-US", { weekday: "long" });
+    const newTime = newNow.toTimeString().slice(0, 5);
 
-    const activeSessions = allSessions.filter(
-      (oneSession) =>
-        oneSession.day === today &&
-        oneSession.period.startTime <= time &&
-        oneSession.period.endTime > time,
+    const daySessions = allSessions.filter(
+      (oneSession) => oneSession.day === today,
     );
+    const activeSessions = daySessions.filter(
+      (oneSession) =>
+        oneSession.period.startTime <= newTime &&
+        oneSession.period.endTime > newTime,
+    );
+    setNow(newNow);
+    setTodaySessions(daySessions);
     setSessions(activeSessions);
 
     const allCovers = await getAllCovers();
     const todayCovers = [];
 
     for (let oneCover of allCovers) {
-      if (oneCover.absence.date === now.toLocaleDateString("en-CA")) {
+      if (oneCover.absence.date === getTodayDate()) {
         todayCovers.push(oneCover);
       }
     }
@@ -198,32 +234,34 @@ function Homepage({ user }) {
 
   async function loadDuties() {
     const allDuties = await getAllDuties();
-    const now = new Date();
-    const today = now.toLocaleDateString("en-US", { weekday: "long" });
-    const time = now.toTimeString().slice(0, 5);
+    const newNow = new Date();
+    const today = newNow.toLocaleDateString("en-US", { weekday: "long" });
+    const newTime = newNow.toTimeString().slice(0, 5);
 
-    const activeDuties = allDuties.filter(
+    const dayDuties = allDuties.filter((oneDuty) => oneDuty.day === today);
+    const activeDuties = dayDuties.filter(
       (oneDuty) =>
-        oneDuty.day === today &&
-        oneDuty.period.startTime <= time &&
-        oneDuty.period.endTime > time,
+        oneDuty.period.startTime <= newTime && oneDuty.period.endTime > newTime,
     );
+    setTodayDuties(dayDuties);
     setDuties(activeDuties);
+  }
+
+  function loadLive() {
+    loadSessions();
+    loadDuties();
   }
 
   useEffect(() => {
     loadRooms();
     loadFloors();
     loadSettings();
-    loadSessions();
-    loadDuties();
+    loadLive();
 
-    const timer = setInterval(loadSessions, 60000);
-    const dutyTimer = setInterval(loadDuties, 60000);
+    const timer = setInterval(loadLive, 60000);
 
     return () => {
       clearInterval(timer);
-      clearInterval(dutyTimer);
     };
   }, []);
 
@@ -271,14 +309,120 @@ function Homepage({ user }) {
     return names;
   }
 
+  function getNextSession(roomId) {
+    let nextSession = null;
+
+    for (let oneSession of todaySessions) {
+      if (
+        oneSession.room &&
+        oneSession.room._id === roomId &&
+        oneSession.period.startTime > time &&
+        (nextSession === null ||
+          oneSession.period.startTime < nextSession.period.startTime)
+      ) {
+        nextSession = oneSession;
+      }
+    }
+
+    return nextSession;
+  }
+
+  function getNextDuty(roomId) {
+    let nextDuty = null;
+
+    for (let oneDuty of todayDuties) {
+      if (
+        oneDuty.room &&
+        oneDuty.room._id === roomId &&
+        oneDuty.period.startTime > time &&
+        (nextDuty === null ||
+          oneDuty.period.startTime < nextDuty.period.startTime)
+      ) {
+        nextDuty = oneDuty;
+      }
+    }
+
+    return nextDuty;
+  }
+
+  function countActiveCovers() {
+    let count = 0;
+
+    for (let oneSession of sessions) {
+      if (getCover(oneSession._id)) {
+        count = count + 1;
+      }
+    }
+
+    return count;
+  }
+
+  function getRoomStyle(oneRoom) {
+    if (!isEditing && getRoomSession(oneRoom._id)) {
+      return {
+        fill: getRoomSession(oneRoom._id).subject.color,
+        fillOpacity: 0.25,
+      };
+    }
+
+    return null;
+  }
+
+  function getMarkerColor(oneRoom) {
+    if (getRoomSession(oneRoom._id)) {
+      return getRoomSession(oneRoom._id).subject.color;
+    }
+
+    return "#a8873a";
+  }
+
+  function getCardPosition() {
+    if (mousePosition.x + 230 > mousePosition.width) {
+      return { left: mousePosition.x - 230, top: mousePosition.y + 14 };
+    }
+
+    return { left: mousePosition.x + 14, top: mousePosition.y + 14 };
+  }
+
+  function handleMouseMove(event) {
+    const box = event.currentTarget.getBoundingClientRect();
+    setMousePosition({
+      x: event.clientX - box.left,
+      y: event.clientY - box.top,
+      width: box.width,
+    });
+  }
+
   const hoveredSession = hoveredRoom ? getRoomSession(hoveredRoom._id) : null;
   const hoveredDuty = hoveredRoom ? getRoomDuty(hoveredRoom._id) : null;
+  const nextSession = hoveredRoom ? getNextSession(hoveredRoom._id) : null;
+  const nextDuty = hoveredRoom ? getNextDuty(hoveredRoom._id) : null;
+
+  function getShapeClass(oneRoom) {
+    if (oneRoom._id === selectedId) {
+      return "room-shape selected";
+    }
+
+    if (isEditing) {
+      return "room-shape editable";
+    }
+
+    return "room-shape";
+  }
 
   function getMousePosition(event) {
     const svg = svgRef.current;
     const point = new DOMPoint(event.clientX, event.clientY);
     const svgPoint = point.matrixTransform(svg.getScreenCTM().inverse());
     return { x: svgPoint.x, y: svgPoint.y };
+  }
+
+  function updateSelectedRoom(changes) {
+    setDraftRooms(
+      draftRooms.map((oneRoom) =>
+        oneRoom._id === selectedId ? { ...oneRoom, ...changes } : oneRoom,
+      ),
+    );
   }
 
   function handleEdit() {
@@ -290,30 +434,57 @@ function Homepage({ user }) {
 
   async function handleSave() {
     try {
-      for (const savedRoom of savedRooms) {
-        const stillThere = draftRooms.find(
-          (room) => room._id === savedRoom._id,
-        );
+      const allSessions = await getAllSessions();
+      const allDuties = await getAllDuties();
+      const allClasses = await getAllClasses();
 
-        if (!stillThere) {
-          await deleteRoom(savedRoom._id);
+      for (let oneRoom of savedRooms) {
+        if (!findById(draftRooms, oneRoom._id)) {
+          let isUsed = false;
+
+          for (let oneSession of allSessions) {
+            if (oneSession.room && oneSession.room._id === oneRoom._id) {
+              isUsed = true;
+            }
+          }
+
+          for (let oneDuty of allDuties) {
+            if (oneDuty.room && oneDuty.room._id === oneRoom._id) {
+              isUsed = true;
+            }
+          }
+
+          for (let oneClass of allClasses) {
+            if (oneClass.homeRoom && oneClass.homeRoom._id === oneRoom._id) {
+              isUsed = true;
+            }
+          }
+
+          if (isUsed) {
+            setError(
+              `Cannot delete ${oneRoom.name}: it is still used by a class, lesson or duty`,
+            );
+            return;
+          }
         }
       }
 
-      for (const savedFloor of savedFloors) {
-        const stillThere = draftFloors.find(
-          (floor) => floor._id === savedFloor._id,
-        );
+      for (let oneRoom of savedRooms) {
+        if (!findById(draftRooms, oneRoom._id)) {
+          await deleteRoom(oneRoom._id);
+        }
+      }
 
-        if (!stillThere) {
-          await deleteFloor(savedFloor._id);
+      for (let oneFloor of savedFloors) {
+        if (!findById(draftFloors, oneFloor._id)) {
+          await deleteFloor(oneFloor._id);
         }
       }
 
       let roomsToSave = draftRooms;
       let floorToShow = currentFloorId;
 
-      for (const oneFloor of draftFloors) {
+      for (let oneFloor of draftFloors) {
         if (oneFloor.isNew) {
           const createdFloor = await createFloor({
             name: oneFloor.name,
@@ -330,15 +501,12 @@ function Homepage({ user }) {
             floorToShow = createdFloor._id;
           }
         } else {
-          const savedFloor = savedFloors.find(
-            (floor) => floor._id === oneFloor._id,
-          );
+          const savedFloor = findById(savedFloors, oneFloor._id);
 
-          const floorChanged =
+          if (
             oneFloor.name !== savedFloor.name ||
-            Number(oneFloor.order) !== savedFloor.order;
-
-          if (floorChanged) {
+            Number(oneFloor.order) !== savedFloor.order
+          ) {
             await updateFloor(oneFloor._id, {
               name: oneFloor.name,
               order: Number(oneFloor.order),
@@ -347,7 +515,7 @@ function Homepage({ user }) {
         }
       }
 
-      for (const oneRoom of roomsToSave) {
+      for (let oneRoom of roomsToSave) {
         if (oneRoom.isNew) {
           await createRoom({
             name: oneRoom.name,
@@ -362,9 +530,9 @@ function Homepage({ user }) {
             horizontalArm: oneRoom.horizontalArm,
           });
         } else {
-          const savedRoom = savedRooms.find((room) => room._id === oneRoom._id);
+          const savedRoom = findById(savedRooms, oneRoom._id);
 
-          const hasChanged =
+          if (
             oneRoom.name !== savedRoom.name ||
             oneRoom.x !== savedRoom.x ||
             oneRoom.y !== savedRoom.y ||
@@ -372,9 +540,8 @@ function Homepage({ user }) {
             oneRoom.height !== savedRoom.height ||
             oneRoom.rotation !== savedRoom.rotation ||
             oneRoom.verticalArm !== savedRoom.verticalArm ||
-            oneRoom.horizontalArm !== savedRoom.horizontalArm;
-
-          if (hasChanged) {
+            oneRoom.horizontalArm !== savedRoom.horizontalArm
+          ) {
             await updateRoom(oneRoom._id, oneRoom);
           }
         }
@@ -399,22 +566,27 @@ function Homepage({ user }) {
     setError("");
   }
 
-  function handleDone() {
-    setSelectedId(null);
-  }
-
   function handleChange(event) {
     setFormData({ ...formData, [event.target.name]: event.target.value });
+  }
+
+  function clearRoomForm() {
+    setFormData({
+      ...formData,
+      name: "",
+      width: "",
+      height: "",
+      verticalArm: "",
+      horizontalArm: "",
+    });
+    setShowRoomForm(false);
   }
 
   function handleAddShape(event) {
     event.preventDefault();
 
-    const hasHeight =
-      formData.type === "rectangle" || formData.type === "lshape";
-
     const width = Number(formData.width);
-    const height = hasHeight ? Number(formData.height) : width;
+    const height = hasHeight(formData.type) ? Number(formData.height) : width;
 
     const newRoom = {
       _id: "new-" + Date.now(),
@@ -430,28 +602,19 @@ function Homepage({ user }) {
     };
 
     if (formData.type === "lshape") {
-      const verticalArm = Number(formData.verticalArm);
-      const horizontalArm = Number(formData.horizontalArm);
+      newRoom.verticalArm = Number(formData.verticalArm);
+      newRoom.horizontalArm = Number(formData.horizontalArm);
 
-      if (verticalArm >= width || horizontalArm >= height) {
+      if (
+        isArmTooThick(newRoom.verticalArm, newRoom.horizontalArm, width, height)
+      ) {
         setError("Each arm must be thinner than the total width/height.");
         return;
       }
-
-      newRoom.verticalArm = verticalArm;
-      newRoom.horizontalArm = horizontalArm;
     }
 
     setDraftRooms([...draftRooms, newRoom]);
-    setFormData({
-      ...formData,
-      name: "",
-      width: "",
-      height: "",
-      verticalArm: "",
-      horizontalArm: "",
-    });
-    setShowRoomForm(false);
+    clearRoomForm();
     setError("");
   }
 
@@ -462,51 +625,48 @@ function Homepage({ user }) {
   function handleApply(event) {
     event.preventDefault();
 
-    const hasHeight =
-      selectedRoom.type === "rectangle" || selectedRoom.type === "lshape";
-
     const width = Number(editData.width);
-    const height = hasHeight ? Number(editData.height) : width;
+    const height = hasHeight(selectedRoom.type)
+      ? Number(editData.height)
+      : width;
 
     const changes = { name: editData.name, width: width, height: height };
 
     if (selectedRoom.type === "lshape") {
-      const verticalArm = Number(editData.verticalArm);
-      const horizontalArm = Number(editData.horizontalArm);
+      changes.verticalArm = Number(editData.verticalArm);
+      changes.horizontalArm = Number(editData.horizontalArm);
 
-      if (verticalArm >= width || horizontalArm >= height) {
+      if (
+        isArmTooThick(changes.verticalArm, changes.horizontalArm, width, height)
+      ) {
         setError("Each arm must be thinner than the total width/height.");
         return;
       }
-
-      changes.verticalArm = verticalArm;
-      changes.horizontalArm = horizontalArm;
     }
 
-    setDraftRooms(
-      draftRooms.map((oneRoom) =>
-        oneRoom._id === selectedId ? { ...oneRoom, ...changes } : oneRoom,
-      ),
-    );
+    updateSelectedRoom(changes);
     setError("");
   }
 
-  function handleDelete() {
-    if (!window.confirm(`Delete ${selectedRoom.name}?`)) return;
+  function handleDeleteRoom(oneRoom) {
+    if (!window.confirm(`Delete ${oneRoom.name}?`)) {
+      return;
+    }
 
-    setDraftRooms(draftRooms.filter((oneRoom) => oneRoom._id !== selectedId));
-    setSelectedId(null);
+    setDraftRooms(
+      draftRooms.filter((otherRoom) => otherRoom._id !== oneRoom._id),
+    );
+
+    if (oneRoom._id === selectedId) {
+      setSelectedId(null);
+    }
   }
 
   function handleRotate() {
     const newWidth = selectedRoom.height;
     const newHeight = selectedRoom.width;
-
-    const centreX = selectedRoom.x + selectedRoom.width / 2;
-    const centreY = selectedRoom.y + selectedRoom.height / 2;
-
-    const newX = centreX - newWidth / 2;
-    const newY = centreY - newHeight / 2;
+    const newX = selectedRoom.x + selectedRoom.width / 2 - newWidth / 2;
+    const newY = selectedRoom.y + selectedRoom.height / 2 - newHeight / 2;
 
     if (
       newX < 0 ||
@@ -520,24 +680,15 @@ function Homepage({ user }) {
       return;
     }
 
-    const newRotation = (selectedRoom.rotation + 90) % 360;
-
-    setDraftRooms(
-      draftRooms.map((oneRoom) =>
-        oneRoom._id === selectedId
-          ? {
-              ...oneRoom,
-              x: newX,
-              y: newY,
-              width: newWidth,
-              height: newHeight,
-              rotation: newRotation,
-              verticalArm: oneRoom.horizontalArm,
-              horizontalArm: oneRoom.verticalArm,
-            }
-          : oneRoom,
-      ),
-    );
+    updateSelectedRoom({
+      x: newX,
+      y: newY,
+      width: newWidth,
+      height: newHeight,
+      rotation: (selectedRoom.rotation + 90) % 360,
+      verticalArm: selectedRoom.horizontalArm,
+      horizontalArm: selectedRoom.verticalArm,
+    });
     setEditData({
       ...editData,
       width: newWidth,
@@ -588,9 +739,7 @@ function Homepage({ user }) {
       setCurrentFloorId(newFloor._id);
     }
 
-    setEditingFloorId(null);
-    setFloorFormData({ name: "", order: "" });
-    setShowFloorForm(false);
+    handleCancelFloorEdit();
   }
 
   function handleAddFloorClick() {
@@ -611,44 +760,26 @@ function Homepage({ user }) {
     setShowFloorForm(false);
   }
 
-  function handleAddRoomClick() {
-    setShowRoomForm(true);
-  }
-
-  function handleCancelAddRoom() {
-    setShowRoomForm(false);
-    setFormData({
-      ...formData,
-      name: "",
-      width: "",
-      height: "",
-      verticalArm: "",
-      horizontalArm: "",
-    });
-  }
-
-  function handleShapeClick(shapeType) {
-    setFormData({ ...formData, type: shapeType });
-  }
-
-  function handleDeleteRoomClick(oneRoom) {
-    if (!window.confirm(`Delete ${oneRoom.name}?`)) return;
-
-    setDraftRooms(draftRooms.filter((room) => room._id !== oneRoom._id));
-  }
-
   function handleDeleteFloor(oneFloor) {
-    if (!window.confirm(`Delete ${oneFloor.name} and all its rooms?`)) return;
+    if (!window.confirm(`Delete ${oneFloor.name} and all its rooms?`)) {
+      return;
+    }
 
-    setDraftFloors(draftFloors.filter((floor) => floor._id !== oneFloor._id));
-    setDraftRooms(draftRooms.filter((room) => room.floor !== oneFloor._id));
+    setDraftFloors(
+      draftFloors.filter((otherFloor) => otherFloor._id !== oneFloor._id),
+    );
+    setDraftRooms(
+      draftRooms.filter((oneRoom) => oneRoom.floor !== oneFloor._id),
+    );
     setSelectedId(null);
     handleCancelFloorEdit();
   }
 
   function handleRoomClick(oneRoom) {
-    if (!isEditing) return;
-    if (selectedId !== null) return;
+    if (!isEditing || selectedId !== null) {
+      return;
+    }
+
     setSelectedId(oneRoom._id);
     setEditData({
       name: oneRoom.name,
@@ -660,55 +791,53 @@ function Homepage({ user }) {
   }
 
   function handlePointerDown(event, oneRoom) {
-    if (oneRoom._id !== selectedId) return;
+    if (oneRoom._id !== selectedId) {
+      return;
+    }
+
     const mouse = getMousePosition(event);
     setDragOffset({ x: mouse.x - oneRoom.x, y: mouse.y - oneRoom.y });
   }
 
   function handlePointerMove(event) {
-    if (dragOffset === null) return;
+    if (dragOffset === null) {
+      return;
+    }
+
     const mouse = getMousePosition(event);
+    const width = selectedRoom.width;
+    const height = selectedRoom.height;
     let newX = mouse.x - dragOffset.x;
     let newY = mouse.y - dragOffset.y;
 
-    const width = selectedRoom.width;
-    const height = selectedRoom.height;
+    if (isBox(selectedRoom)) {
+      for (let otherRoom of draftRooms) {
+        if (
+          otherRoom._id !== selectedId &&
+          otherRoom.floor === selectedRoom.floor &&
+          isBox(otherRoom)
+        ) {
+          const otherLeft = otherRoom.x;
+          const otherRight = otherRoom.x + otherRoom.width;
+          const otherTop = otherRoom.y;
+          const otherBottom = otherRoom.y + otherRoom.height;
 
-    const canSnap =
-      selectedRoom.type !== "circle" && selectedRoom.type !== "lshape";
-
-    if (canSnap) {
-      for (const otherRoom of draftRooms) {
-        if (otherRoom._id === selectedId) continue;
-        if (otherRoom.floor !== selectedRoom.floor) continue;
-        if (otherRoom.type === "circle") continue;
-        if (otherRoom.type === "lshape") continue;
-
-        const otherLeft = otherRoom.x;
-        const otherRight = otherRoom.x + otherRoom.width;
-        const otherTop = otherRoom.y;
-        const otherBottom = otherRoom.y + otherRoom.height;
-
-        const besideLeftOrRight =
-          newY < otherBottom && newY + height > otherTop;
-        const besideAboveOrBelow =
-          newX < otherRight && newX + width > otherLeft;
-
-        if (besideLeftOrRight) {
-          if (Math.abs(newX - otherRight) <= SNAP_DISTANCE) {
-            newX = otherRight;
+          if (newY < otherBottom && newY + height > otherTop) {
+            if (Math.abs(newX - otherRight) <= SNAP_DISTANCE) {
+              newX = otherRight;
+            }
+            if (Math.abs(newX + width - otherLeft) <= SNAP_DISTANCE) {
+              newX = otherLeft - width;
+            }
           }
-          if (Math.abs(newX + width - otherLeft) <= SNAP_DISTANCE) {
-            newX = otherLeft - width;
-          }
-        }
 
-        if (besideAboveOrBelow) {
-          if (Math.abs(newY - otherBottom) <= SNAP_DISTANCE) {
-            newY = otherBottom;
-          }
-          if (Math.abs(newY + height - otherTop) <= SNAP_DISTANCE) {
-            newY = otherTop - height;
+          if (newX < otherRight && newX + width > otherLeft) {
+            if (Math.abs(newY - otherBottom) <= SNAP_DISTANCE) {
+              newY = otherBottom;
+            }
+            if (Math.abs(newY + height - otherTop) <= SNAP_DISTANCE) {
+              newY = otherTop - height;
+            }
           }
         }
       }
@@ -717,11 +846,7 @@ function Homepage({ user }) {
     newX = Math.max(0, Math.min(newX, buildingWidth - width));
     newY = Math.max(0, Math.min(newY, buildingHeight - height));
 
-    setDraftRooms(
-      draftRooms.map((oneRoom) =>
-        oneRoom._id === selectedId ? { ...oneRoom, x: newX, y: newY } : oneRoom,
-      ),
-    );
+    updateSelectedRoom({ x: newX, y: newY });
   }
 
   function handlePointerUp() {
@@ -749,50 +874,58 @@ function Homepage({ user }) {
           ))}
         </div>
 
-        <div className="header-buttons">
+        <div className="map-buttons">
+          {!isEditing ? (
+            <span className="map-clock">
+              <TbClock /> {todayName} - {time}
+            </span>
+          ) : null}
+
           {user && !isEditing ? (
-            <button onClick={handleEdit}>Edit</button>
+            <button className="map-edit" onClick={handleEdit}>
+              Edit
+            </button>
           ) : null}
 
           {isEditing ? (
             <>
-              <button onClick={handleSave}>Save</button>
-              <button onClick={handleCancel}>Cancel</button>
+              <button className="btn-main" onClick={handleSave}>
+                Save
+              </button>
+              <button className="btn-text" onClick={handleCancel}>
+                Cancel
+              </button>
             </>
           ) : null}
         </div>
       </div>
 
       {floors.length === 0 ? (
-        <p>No floors yet. Click Edit and add a floor.</p>
+        <p className="muted">No floors yet. Click Edit and add a floor.</p>
       ) : null}
 
-      <p className="error">{error}</p>
+      {error ? <p className="error">{error}</p> : null}
 
       <div className="map-layout">
-        <svg
-          ref={svgRef}
-          className="map"
-          viewBox={`0 0 ${buildingWidth} ${buildingHeight}`}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={handlePointerUp}
-        >
-          <rect
-            x="0"
-            y="0"
-            width={buildingWidth}
-            height={buildingHeight}
-            fill="#f2f2f2"
-            stroke="black"
-            strokeWidth="10"
-          />
+        <div className="map-area" onMouseMove={handleMouseMove}>
+          <svg
+            ref={svgRef}
+            className={isEditing ? "map editing" : "map"}
+            viewBox={`0 0 ${buildingWidth} ${buildingHeight}`}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerLeave={handlePointerUp}
+          >
+            <rect
+              className="building"
+              x="0"
+              y="0"
+              width={buildingWidth}
+              height={buildingHeight}
+              rx="60"
+            />
 
-          {floorRooms.map((oneRoom) => {
-            const namePosition = getNamePosition(oneRoom);
-            const markerPosition = getMarkerPosition(oneRoom);
-
-            return (
+            {floorRooms.map((oneRoom) => (
               <g
                 key={oneRoom._id}
                 onMouseEnter={() => setHoveredRoom(oneRoom)}
@@ -800,142 +933,184 @@ function Homepage({ user }) {
               >
                 {oneRoom.type === "circle" ? (
                   <circle
+                    className={getShapeClass(oneRoom)}
+                    style={getRoomStyle(oneRoom)}
                     cx={oneRoom.x + oneRoom.width / 2}
                     cy={oneRoom.y + oneRoom.height / 2}
                     r={oneRoom.width / 2}
-                    fill="lightblue"
-                    stroke="black"
-                    strokeWidth="3"
-                    vectorEffect="non-scaling-stroke"
-                    strokeDasharray={
-                      oneRoom._id === selectedId ? "10 6" : "none"
-                    }
-                    style={{
-                      cursor: !isEditing
-                        ? "default"
-                        : oneRoom._id === selectedId
-                          ? "move"
-                          : "pointer",
-                    }}
                     onClick={() => handleRoomClick(oneRoom)}
                     onPointerDown={(event) => handlePointerDown(event, oneRoom)}
                   />
-                ) : oneRoom.type === "lshape" ? (
+                ) : null}
+
+                {oneRoom.type === "lshape" ? (
                   <polygon
+                    className={getShapeClass(oneRoom)}
+                    style={getRoomStyle(oneRoom)}
                     points={getLShapePoints(oneRoom)}
-                    fill="lightblue"
-                    stroke="black"
-                    strokeWidth="3"
-                    vectorEffect="non-scaling-stroke"
-                    strokeDasharray={
-                      oneRoom._id === selectedId ? "10 6" : "none"
-                    }
-                    style={{
-                      cursor: !isEditing
-                        ? "default"
-                        : oneRoom._id === selectedId
-                          ? "move"
-                          : "pointer",
-                    }}
                     onClick={() => handleRoomClick(oneRoom)}
                     onPointerDown={(event) => handlePointerDown(event, oneRoom)}
                   />
-                ) : (
+                ) : null}
+
+                {isBox(oneRoom) ? (
                   <rect
+                    className={getShapeClass(oneRoom)}
+                    style={getRoomStyle(oneRoom)}
                     x={oneRoom.x}
                     y={oneRoom.y}
                     width={oneRoom.width}
                     height={oneRoom.height}
-                    fill="lightblue"
-                    stroke="black"
-                    strokeWidth="3"
-                    vectorEffect="non-scaling-stroke"
-                    strokeDasharray={
-                      oneRoom._id === selectedId ? "10 6" : "none"
-                    }
-                    style={{
-                      cursor: !isEditing
-                        ? "default"
-                        : oneRoom._id === selectedId
-                          ? "move"
-                          : "pointer",
-                    }}
+                    rx="30"
                     onClick={() => handleRoomClick(oneRoom)}
                     onPointerDown={(event) => handlePointerDown(event, oneRoom)}
                   />
-                )}
+                ) : null}
+
                 <text
                   className="room-name"
-                  x={namePosition.x}
-                  y={namePosition.y}
+                  x={getNamePosition(oneRoom).x}
+                  y={getNamePosition(oneRoom).y}
                   textAnchor="middle"
                   dominantBaseline="middle"
                   fontSize="120"
                 >
                   {oneRoom.name}
                 </text>
-                {getRoomSession(oneRoom._id) || getRoomDuty(oneRoom._id) ? (
-                  <g
-                    className={
-                      getRoomSession(oneRoom._id)
-                        ? "pulse-marker"
-                        : "pulse-marker duty"
-                    }
-                  >
+
+                {!isEditing &&
+                (getRoomSession(oneRoom._id) || getRoomDuty(oneRoom._id)) ? (
+                  <g className="pulse-marker">
                     <circle
                       className="pulse-ring"
-                      cx={markerPosition.x}
-                      cy={markerPosition.y}
+                      style={{ fill: getMarkerColor(oneRoom) }}
+                      cx={getMarkerPosition(oneRoom).x}
+                      cy={getMarkerPosition(oneRoom).y}
                       r="50"
                     />
                     <circle
                       className="pulse-dot"
-                      cx={markerPosition.x}
-                      cy={markerPosition.y}
+                      style={{ fill: getMarkerColor(oneRoom) }}
+                      cx={getMarkerPosition(oneRoom).x}
+                      cy={getMarkerPosition(oneRoom).y}
                       r="50"
                     />
                   </g>
                 ) : null}
               </g>
-            );
-          })}
-        </svg>
+            ))}
+          </svg>
 
-        {hoveredSession && !isEditing ? (
-          <div className="map-info">
-            <p>
-              <b>Class:</b> {hoveredSession.class.name}
-            </p>
-            <p>
-              <b>Subject:</b> {hoveredSession.subject.name}
-            </p>
-            <p>
-              <b>Teacher:</b>{" "}
-              {getCover(hoveredSession._id)
-                ? `${getCover(hoveredSession._id).substitute.name} (cover for ${hoveredSession.staff.name})`
-                : hoveredSession.staff.name}
-            </p>
-          </div>
-        ) : null}
+          {hoveredRoom && !isEditing ? (
+            <div className="hover-card" style={getCardPosition()}>
+              <h3>{hoveredRoom.name}</h3>
 
-        {hoveredDuty && !isEditing ? (
-          <div className="map-info">
-            <p>
-              <b>Duty:</b> {hoveredDuty.period.name} (
-              {hoveredDuty.period.startTime}-{hoveredDuty.period.endTime})
+              <p className="card-label">NOW</p>
+              {hoveredSession ? (
+                <div className="card-block">
+                  <span
+                    className="subject-chip"
+                    style={{ backgroundColor: hoveredSession.subject.color }}
+                  >
+                    {hoveredSession.subject.name}
+                  </span>
+                  <span className="card-muted">
+                    {hoveredSession.period.startTime}-
+                    {hoveredSession.period.endTime}
+                  </span>
+                  <p>
+                    {hoveredSession.class.name} - {hoveredSession.staff.name}
+                  </p>
+                  {getCover(hoveredSession._id) ? (
+                    <span className="card-cover">
+                      Cover - {getCover(hoveredSession._id).substitute.name}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {!hoveredSession && hoveredDuty ? (
+                <div className="card-block">
+                  <p>
+                    Duty - {hoveredDuty.period.name} -{" "}
+                    {hoveredDuty.period.startTime}-{hoveredDuty.period.endTime}
+                  </p>
+                  <p className="card-muted">{getTeacherNames(hoveredDuty)}</p>
+                </div>
+              ) : null}
+
+              {!hoveredSession && !hoveredDuty ? (
+                <p className="card-block card-muted">Free now</p>
+              ) : null}
+
+              <div className="card-next">
+                <p className="card-label">NEXT</p>
+                {nextSession ? (
+                  <div className="card-block">
+                    <span
+                      className="subject-chip"
+                      style={{ backgroundColor: nextSession.subject.color }}
+                    >
+                      {nextSession.subject.name}
+                    </span>
+                    <span>
+                      {nextSession.class.name} - {nextSession.staff.name}
+                    </span>
+                    <p className="card-muted">
+                      at {nextSession.period.startTime}
+                    </p>
+                  </div>
+                ) : null}
+
+                {!nextSession && nextDuty ? (
+                  <p className="card-block">
+                    Duty at {nextDuty.period.startTime}
+                  </p>
+                ) : null}
+
+                {!nextSession && !nextDuty ? (
+                  <p className="card-block card-muted">Nothing else today</p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {!isEditing ? (
+          <div className="now-panel">
+            <h3>Now</h3>
+            <p className="now-count">
+              {sessions.length} lessons - {duties.length} duties -{" "}
+              {countActiveCovers()} covers
             </p>
-            <p>
-              <b>Teachers:</b> {getTeacherNames(hoveredDuty)}
-            </p>
+
+            {sessions.map((oneSession) => (
+              <div key={oneSession._id} className="now-row">
+                <span>{oneSession.room ? oneSession.room.name : ""}</span>
+                <span
+                  className="subject-chip"
+                  style={{ backgroundColor: oneSession.subject.color }}
+                >
+                  {oneSession.subject.name}
+                </span>
+              </div>
+            ))}
+
+            {duties.map((oneDuty) => (
+              <div key={oneDuty._id} className="now-row">
+                <span>{oneDuty.room ? oneDuty.room.name : ""}</span>
+                <span className="now-duty">Duty</span>
+              </div>
+            ))}
           </div>
         ) : null}
 
         {isEditing && selectedRoom ? (
-          <div className="side-panel">
-            <h2>Edit Room</h2>
+          <div className="map-panel">
+            <h3>Edit room</h3>
 
             <form onSubmit={handleApply}>
-              <label htmlFor="edit-name">Name:</label>
+              <label htmlFor="edit-name">Name</label>
               <input
                 type="text"
                 value={editData.name}
@@ -946,11 +1121,7 @@ function Homepage({ user }) {
               />
 
               <label htmlFor="edit-width">
-                {selectedRoom.type === "square"
-                  ? "Side (cm):"
-                  : selectedRoom.type === "circle"
-                    ? "Diameter (cm):"
-                    : "Width (cm):"}
+                {getSizeLabel(selectedRoom.type)}
               </label>
               <input
                 type="number"
@@ -962,8 +1133,7 @@ function Homepage({ user }) {
                 required
               />
 
-              {selectedRoom.type === "rectangle" ||
-              selectedRoom.type === "lshape" ? (
+              {hasHeight(selectedRoom.type) ? (
                 <>
                   <label htmlFor="edit-height">Height (cm):</label>
                   <input
@@ -980,9 +1150,7 @@ function Homepage({ user }) {
 
               {selectedRoom.type === "lshape" ? (
                 <>
-                  <label htmlFor="edit-verticalArm">
-                    | arm thickness (cm):
-                  </label>
+                  <label htmlFor="edit-verticalArm">Vertical arm (cm):</label>
                   <input
                     type="number"
                     value={editData.verticalArm}
@@ -994,7 +1162,7 @@ function Homepage({ user }) {
                   />
 
                   <label htmlFor="edit-horizontalArm">
-                    — arm thickness (cm):
+                    Horizontal arm (cm):
                   </label>
                   <input
                     type="number"
@@ -1008,34 +1176,57 @@ function Homepage({ user }) {
                 </>
               ) : null}
 
-              <button>Apply</button>
+              <p className="card-muted">
+                Rotation: {selectedRoom.rotation} degrees
+              </p>
+
+              <div className="panel-buttons">
+                <button className="btn-main">Apply</button>
+                <button
+                  type="button"
+                  className="icon-action"
+                  onClick={handleRotate}
+                  title="Rotate 90 degrees"
+                >
+                  <TbRotateClockwise />
+                </button>
+                <button
+                  type="button"
+                  className="icon-action delete"
+                  onClick={() => handleDeleteRoom(selectedRoom)}
+                  title="Delete"
+                >
+                  <TbTrash />
+                </button>
+                <button
+                  type="button"
+                  className="btn-text"
+                  onClick={() => setSelectedId(null)}
+                >
+                  Done
+                </button>
+              </div>
             </form>
-            <p>Rotation: {selectedRoom.rotation}°</p>
-            <button type="button" onClick={handleRotate}>
-              Rotate 90°
-            </button>
-            <button type="button" onClick={handleDelete}>
-              Delete
-            </button>
-            <button type="button" onClick={handleDone}>
-              Done
-            </button>
           </div>
         ) : null}
 
         {isEditing && !selectedRoom ? (
-          <div className="side-panel">
+          <div className="map-panel">
             <div className="panel-header">
-              <h2>Floors</h2>
-              <button type="button" onClick={handleAddFloorClick}>
-                + Add floor
+              <h3>Floors</h3>
+              <button
+                type="button"
+                className="panel-add"
+                onClick={handleAddFloorClick}
+              >
+                + Add
               </button>
             </div>
 
             {showFloorForm ? (
-              <form onSubmit={handleFloorSubmit}>
+              <form className="panel-form" onSubmit={handleFloorSubmit}>
                 <label htmlFor="floor-name">
-                  {editingFloorId !== null ? "Floor name:" : "New floor name:"}
+                  {editingFloorId !== null ? "Floor name" : "New floor name"}
                 </label>
                 <input
                   type="text"
@@ -1047,7 +1238,7 @@ function Homepage({ user }) {
                   required
                 />
 
-                <label htmlFor="floor-order">Order:</label>
+                <label htmlFor="floor-order">Order</label>
                 <input
                   type="number"
                   value={floorFormData.order}
@@ -1058,47 +1249,60 @@ function Homepage({ user }) {
                   required
                 />
 
-                <button>
+                <button className="btn-main">
                   {editingFloorId !== null ? "Update Floor" : "Add Floor"}
                 </button>
-                <button type="button" onClick={handleCancelFloorEdit}>
+                <button
+                  type="button"
+                  className="btn-text"
+                  onClick={handleCancelFloorEdit}
+                >
                   Cancel
                 </button>
               </form>
             ) : null}
 
-            {sortByOrder(draftFloors).map((oneFloor) => (
+            {sortFloors(draftFloors).map((oneFloor) => (
               <div key={oneFloor._id} className="list-row">
                 <span>
-                  {oneFloor.name} (order {oneFloor.order})
+                  {oneFloor.name}{" "}
+                  <span className="card-muted">- order {oneFloor.order}</span>
                 </span>
                 <button
                   type="button"
+                  className="icon-action"
                   onClick={() => handleEditFloorClick(oneFloor)}
+                  title="Edit"
                 >
-                  Edit
+                  <TbEdit />
                 </button>
                 <button
                   type="button"
+                  className="icon-action delete"
                   onClick={() => handleDeleteFloor(oneFloor)}
+                  title="Delete"
                 >
-                  Delete
+                  <TbTrash />
                 </button>
               </div>
             ))}
 
             {currentFloor ? (
               <>
-                <div className="panel-header">
-                  <h2>Rooms</h2>
-                  <button type="button" onClick={handleAddRoomClick}>
-                    + Add room
+                <div className="panel-header rooms-header">
+                  <h3>Rooms</h3>
+                  <button
+                    type="button"
+                    className="panel-add"
+                    onClick={() => setShowRoomForm(true)}
+                  >
+                    + Add
                   </button>
                 </div>
 
                 {showRoomForm ? (
-                  <form onSubmit={handleAddShape}>
-                    <label htmlFor="name">Room Name:</label>
+                  <form className="panel-form" onSubmit={handleAddShape}>
+                    <label htmlFor="name">Room name</label>
                     <input
                       type="text"
                       value={formData.name}
@@ -1109,7 +1313,7 @@ function Homepage({ user }) {
                       required
                     />
 
-                    <p>Room Shape:</p>
+                    <p className="form-label">Shape</p>
                     <div className="shape-picker">
                       {SHAPES.map((oneShape) => (
                         <button
@@ -1120,21 +1324,30 @@ function Homepage({ user }) {
                               ? "shape-button active"
                               : "shape-button"
                           }
-                          onClick={() => handleShapeClick(oneShape.type)}
+                          onClick={() =>
+                            setFormData({ ...formData, type: oneShape.type })
+                          }
                         >
-                          <ShapeIcon type={oneShape.type} />
+                          <svg viewBox="0 0 40 40" width="32" height="32">
+                            {oneShape.type === "rectangle" ? (
+                              <rect x="4" y="10" width="32" height="20" />
+                            ) : null}
+                            {oneShape.type === "square" ? (
+                              <rect x="8" y="8" width="24" height="24" />
+                            ) : null}
+                            {oneShape.type === "circle" ? (
+                              <circle cx="20" cy="20" r="14" />
+                            ) : null}
+                            {oneShape.type === "lshape" ? (
+                              <polygon points="6,4 16,4 16,26 34,26 34,36 6,36" />
+                            ) : null}
+                          </svg>
                           {oneShape.label}
                         </button>
                       ))}
                     </div>
 
-                    <label htmlFor="width">
-                      {formData.type === "square"
-                        ? "Side (cm):"
-                        : formData.type === "circle"
-                          ? "Diameter (cm):"
-                          : "Width (cm):"}
-                    </label>
+                    <label htmlFor="width">{getSizeLabel(formData.type)}</label>
                     <input
                       type="number"
                       value={formData.width}
@@ -1145,8 +1358,7 @@ function Homepage({ user }) {
                       required
                     />
 
-                    {formData.type === "rectangle" ||
-                    formData.type === "lshape" ? (
+                    {hasHeight(formData.type) ? (
                       <>
                         <label htmlFor="height">Height (cm):</label>
                         <input
@@ -1163,9 +1375,7 @@ function Homepage({ user }) {
 
                     {formData.type === "lshape" ? (
                       <>
-                        <label htmlFor="verticalArm">
-                          | arm thickness (cm):
-                        </label>
+                        <label htmlFor="verticalArm">Vertical arm (cm):</label>
                         <input
                           type="number"
                           value={formData.verticalArm}
@@ -1177,7 +1387,7 @@ function Homepage({ user }) {
                         />
 
                         <label htmlFor="horizontalArm">
-                          — arm thickness (cm):
+                          Horizontal arm (cm):
                         </label>
                         <input
                           type="number"
@@ -1191,8 +1401,12 @@ function Homepage({ user }) {
                       </>
                     ) : null}
 
-                    <button>Add</button>
-                    <button type="button" onClick={handleCancelAddRoom}>
+                    <button className="btn-main">Add</button>
+                    <button
+                      type="button"
+                      className="btn-text"
+                      onClick={clearRoomForm}
+                    >
                       Cancel
                     </button>
                   </form>
@@ -1203,15 +1417,19 @@ function Homepage({ user }) {
                     <span>{oneRoom.name}</span>
                     <button
                       type="button"
+                      className="icon-action"
                       onClick={() => handleRoomClick(oneRoom)}
+                      title="Edit"
                     >
-                      Edit
+                      <TbEdit />
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteRoomClick(oneRoom)}
+                      className="icon-action delete"
+                      onClick={() => handleDeleteRoom(oneRoom)}
+                      title="Delete"
                     >
-                      Delete
+                      <TbTrash />
                     </button>
                   </div>
                 ))}
