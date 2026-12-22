@@ -1,0 +1,167 @@
+.muted {
+  color: #7c7c80;
+}
+
+.absence-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.date-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: #a8873a;
+  color: #1f1f22;
+  font-size: 13px;
+}
+
+.absence-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.absence-add select,
+.lesson-cover select {
+  min-width: 190px;
+  padding: 8px 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #1f1f22;
+  font-size: 14px;
+}
+
+.absence-add select:focus,
+.lesson-cover select:focus {
+  outline: none;
+  border-color: #a8873a;
+}
+
+.summary-row {
+  display: flex;
+  gap: 28px;
+  margin: 4px 0 18px;
+}
+
+.summary-row p {
+  margin: 0;
+  color: #55555a;
+  font-size: 13px;
+}
+
+.summary-row span {
+  margin-right: 4px;
+  font-family: Georgia, serif;
+  font-size: 22px;
+  color: #1f1f22;
+}
+
+.summary-row .need-cover span {
+  color: #9f2a2a;
+}
+
+.absence-card {
+  margin-bottom: 16px;
+  overflow: hidden;
+  border: 1px solid #ebe8df;
+  border-radius: 8px;
+  background-color: #ffffff;
+}
+
+.absence-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 2px solid #a8873a;
+  background-color: #1f1f22;
+  color: #e9e6df;
+}
+
+.absence-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.absence-head h2 span {
+  margin-left: 6px;
+  color: #8f8c86;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+}
+
+.head-delete {
+  padding: 4px;
+  border: none;
+  background: none;
+  color: #e6a3a3;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.head-delete:hover {
+  color: #ffffff;
+}
+
+.lesson-empty {
+  margin: 0;
+  padding: 12px 16px;
+}
+
+.lesson-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 1px solid #f0ede5;
+  font-size: 14px;
+}
+
+.lesson-row:first-of-type {
+  border-top: none;
+}
+
+.lesson-info,
+.lesson-cover {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.badge.covered {
+  background-color: #f3ead4;
+  color: #7a5f22;
+}
+
+.badge.needs {
+  background-color: #f6e5e5;
+  color: #9f2a2a;
+}
+
+.cover-icon {
+  padding: 4px;
+  border: none;
+  background: none;
+  color: #a8873a;
+  font-size: 18px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.cover-icon.remove {
+  color: #9f2a2a;
+}
+
+.cover-icon:hover {
+  opacity: 0.6;
+}
