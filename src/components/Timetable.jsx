@@ -1,4 +1,5 @@
 import "../CSS/Timetable.css";
+import { TbEdit, TbTrash } from "react-icons/tb";
 
 function Timetable({
   periods,
@@ -7,6 +8,7 @@ function Timetable({
   homeroomRoom,
   handleEdit,
   handleDelete,
+  editingId,
   covers,
 }) {
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"];
@@ -90,7 +92,11 @@ function Timetable({
                 ) : getCellSession(day, onePeriod) ? (
                   <td
                     key={onePeriod._id}
-                    className="lesson-cell"
+                    className={
+                      getCellSession(day, onePeriod)._id === editingId
+                        ? "lesson-cell editing"
+                        : "lesson-cell"
+                    }
                     style={{
                       backgroundColor: `${getCellSession(day, onePeriod).subject.color}1f`,
                       outline:
@@ -130,16 +136,18 @@ function Timetable({
                           onClick={() =>
                             handleEdit(getCellSession(day, onePeriod))
                           }
+                          title="Edit"
                         >
-                          Edit
+                          <TbEdit />
                         </button>
                         <button
                           className="cell-delete"
                           onClick={() =>
                             handleDelete(getCellSession(day, onePeriod))
                           }
+                          title="Delete"
                         >
-                          Delete
+                          <TbTrash />
                         </button>
                       </div>
                     ) : null}

@@ -1,5 +1,7 @@
+import "../../CSS/Class.css";
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router";
+import { Link, useParams } from "react-router";
+import toast from "react-hot-toast";
 import { getClassById } from "../../services/classService";
 import { getAllPeriods } from "../../services/periodService";
 import {
@@ -35,7 +37,6 @@ function ClassSessions() {
   const [error, setError] = useState("");
 
   const { classId } = useParams();
-  const navigate = useNavigate();
 
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"];
 
@@ -173,8 +174,10 @@ function ClassSessions() {
 
       if (editingId) {
         await updateSession(editingId, sessionData);
+        toast.success("Lesson saved");
       } else {
         await createSession(sessionData);
+        toast.success("Lesson added");
       }
 
       setError("");
@@ -194,6 +197,7 @@ function ClassSessions() {
 
     try {
       await deleteSession(oneSession._id);
+      toast.success("Lesson deleted");
       setError("");
       setShowForm(false);
       loadTimetable();
@@ -271,134 +275,186 @@ function ClassSessions() {
 
   return (
     <div className="page class-sessions">
-      <h1>Timetable</h1>
-      <p className="error">{error}</p>
-
       {oneClass ? (
         <>
-          <h2>
-            {oneClass.name} - {oneClass.timeSheet.name}
-          </h2>
+          <div className="profile-banner">
+            <Link to={`/classes/${classId}`} className="back-link">
+              ← {oneClass.name}
+            </Link>
 
-          <button onClick={() => navigate(`/classes/${classId}`)}>
-            Back to Class
-          </button>
+            <div className="banner-row">
+              <div>
+                <h2 className="banner-name">Manage Timetable</h2>
+                <p className="banner-info">
+                  {oneClass.name} · {oneClass.timeSheet.name} ·{" "}
+                  {sessions.length} lessons
+                </p>
+              </div>
 
-          <button onClick={handleAddLessonClick}>+ Add lesson</button>
+              {!showForm ? (
+                <button className="btn-main" onClick={handleAddLessonClick}>
+                  + Add Lesson
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          {error ? <p className="error">{error}</p> : null}
 
           {showForm ? (
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="day">Day:</label>
-              <select
-                value={formData.day}
-                onChange={handleTimeChange}
-                name="day"
-                id="day"
-                required
-              >
-                <option value="">Select a day</option>
+            <form className="form-card lesson-form" onSubmit={handleSubmit}>
+              <h3 className="form-title">
+                {editingId ? "Edit lesson" : "Add lesson"}
+              </h3>
+
+              <p className="form-label">Day</p>
+              <div className="chips pick-chips">
                 {days.map((day) => (
-                  <option key={day} value={day}>
-                    {day}
-                  </option>
+                  <label
+                    key={day}
+                    className={
+                      formData.day === day ? "pick-chip selected" : "pick-chip"
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="day"
+                      value={day}
+                      checked={formData.day === day}
+                      onChange={handleTimeChange}
+                      required
+                    />
+                    {day.slice(0, 3)}
+                  </label>
                 ))}
-              </select>
+              </div>
 
-              <label htmlFor="period">Period:</label>
-              <select
-                value={formData.period}
-                onChange={handleTimeChange}
-                name="period"
-                id="period"
-                required
-              >
-                <option value="">Select a period</option>
+              <p className="form-label">Period</p>
+              <div className="chips pick-chips">
                 {lessonPeriods.map((onePeriod) => (
-                  <option key={onePeriod._id} value={onePeriod._id}>
-                    P{onePeriod.number} ({onePeriod.startTime})
-                  </option>
+                  <label
+                    key={onePeriod._id}
+                    title={`${onePeriod.startTime} - ${onePeriod.endTime}`}
+                    className={
+                      formData.period === onePeriod._id
+                        ? "pick-chip selected"
+                        : "pick-chip"
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="period"
+                      value={onePeriod._id}
+                      checked={formData.period === onePeriod._id}
+                      onChange={handleTimeChange}
+                      required
+                    />
+                    P{onePeriod.number}
+                  </label>
                 ))}
-              </select>
+              </div>
 
-              <label htmlFor="subject">Subject:</label>
-              <select
-                value={formData.subject}
-                onChange={handleSubjectChange}
-                name="subject"
-                id="subject"
-                required
-              >
-                <option value="">Select a subject</option>
+              <p className="form-label">Subject</p>
+              <div className="chips pick-chips">
                 {subjects.map((oneSubject) => (
-                  <option key={oneSubject._id} value={oneSubject._id}>
+                  <label
+                    key={oneSubject._id}
+                    className="subject-pick"
+                    style={
+                      formData.subject === oneSubject._id
+                        ? {
+                            backgroundColor: oneSubject.color,
+                            borderColor: oneSubject.color,
+                            color: "#ffffff",
+                          }
+                        : {
+                            borderColor: oneSubject.color,
+                            color: oneSubject.color,
+                          }
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="subject"
+                      value={oneSubject._id}
+                      checked={formData.subject === oneSubject._id}
+                      onChange={handleSubjectChange}
+                      required
+                    />
                     {oneSubject.name}
-                  </option>
+                  </label>
                 ))}
-              </select>
+              </div>
 
-              <label htmlFor="staff">Teacher:</label>
-              <select
-                value={formData.staff}
-                onChange={handleChange}
-                name="staff"
-                id="staff"
-                required
-              >
-                <option value="">Select a teacher</option>
-                {freeTeachers.map((oneStaff) => (
-                  <option key={oneStaff._id} value={oneStaff._id}>
-                    {oneStaff.name}
-                  </option>
-                ))}
-                {busyTeachers.length > 0 ? <hr /> : null}
-                {busyTeachers.map((oneStaff) => (
-                  <option
-                    key={oneStaff._id}
-                    value={oneStaff._id}
-                    className="busy"
-                    disabled
+              <div className="form-row">
+                <div>
+                  <label htmlFor="staff">Teacher</label>
+                  <select
+                    value={formData.staff}
+                    onChange={handleChange}
+                    name="staff"
+                    id="staff"
+                    required
                   >
-                    {oneStaff.name} (AT {getBusyClass(oneStaff)})
-                  </option>
-                ))}
-              </select>
+                    <option value="">Select a teacher</option>
+                    {freeTeachers.map((oneStaff) => (
+                      <option key={oneStaff._id} value={oneStaff._id}>
+                        {oneStaff.name}
+                      </option>
+                    ))}
+                    {busyTeachers.length > 0 ? <hr /> : null}
+                    {busyTeachers.map((oneStaff) => (
+                      <option
+                        key={oneStaff._id}
+                        value={oneStaff._id}
+                        className="busy"
+                        disabled
+                      >
+                        {oneStaff.name} (AT {getBusyClass(oneStaff)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <label htmlFor="room">Room:</label>
-              <select
-                value={getRoomClass(formData.room) ? "" : formData.room}
-                onChange={handleChange}
-                name="room"
-                id="room"
-                required
-              >
-                <option value="">Select a room</option>
-                {freeRooms.map((oneRoom) => (
-                  <option key={oneRoom._id} value={oneRoom._id}>
-                    {oneRoom.name}
-                  </option>
-                ))}
-                {busyRooms.length > 0 ? <hr /> : null}
-                {busyRooms.map((oneRoom) => (
-                  <option
-                    key={oneRoom._id}
-                    value={oneRoom._id}
-                    className="busy"
-                    disabled
+                <div>
+                  <label htmlFor="room">Room</label>
+                  <select
+                    value={getRoomClass(formData.room) ? "" : formData.room}
+                    onChange={handleChange}
+                    name="room"
+                    id="room"
+                    required
                   >
-                    {oneRoom.name} (AT {getRoomClass(oneRoom._id)})
-                  </option>
-                ))}
-              </select>
+                    <option value="">Select a room</option>
+                    {freeRooms.map((oneRoom) => (
+                      <option key={oneRoom._id} value={oneRoom._id}>
+                        {oneRoom.name}
+                      </option>
+                    ))}
+                    {busyRooms.length > 0 ? <hr /> : null}
+                    {busyRooms.map((oneRoom) => (
+                      <option
+                        key={oneRoom._id}
+                        value={oneRoom._id}
+                        className="busy"
+                        disabled
+                      >
+                        {oneRoom.name} (AT {getRoomClass(oneRoom._id)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-              <button>{editingId ? "Save" : "Add"}</button>
-              <button type="button" onClick={handleCancel}>
+              <button className="btn-main">{editingId ? "Save" : "Add"}</button>
+              <button type="button" className="btn-text" onClick={handleCancel}>
                 Cancel
               </button>
             </form>
           ) : null}
 
           {periods.length === 0 ? (
-            <p> no periods yet</p>
+            <p className="muted">No periods yet.</p>
           ) : (
             <Timetable
               periods={periods}
@@ -409,6 +465,7 @@ function ClassSessions() {
               homeroomRoom={oneClass.homeRoom.name}
               handleEdit={handleEdit}
               handleDelete={handleDelete}
+              editingId={showForm ? editingId : null}
               covers={covers}
             />
           )}

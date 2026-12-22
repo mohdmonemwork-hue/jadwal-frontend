@@ -1,0 +1,171 @@
+.muted {
+  color: #7c7c80;
+}
+
+.form-card select {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #1f1f22;
+  background-color: #ffffff;
+}
+
+.form-card select:focus {
+  outline: none;
+  border-color: #a8873a;
+}
+
+.class-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.class-card {
+  display: block;
+  border: 1px solid #ebe8df;
+  background-color: #ffffff;
+  color: #1f1f22;
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.class-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+}
+
+.class-band {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 2px solid #a8873a;
+  background-color: #1f1f22;
+  color: #e9e6df;
+  font-family: Georgia, serif;
+  font-size: 18px;
+}
+
+.class-band svg {
+  color: #a8873a;
+}
+
+.class-body {
+  padding: 10px 16px 14px;
+}
+
+.class-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  color: #55555a;
+  font-size: 14px;
+}
+
+.class-line svg {
+  color: #a8873a;
+  font-size: 16px;
+}
+
+.class-info {
+  display: flex;
+  gap: 18px;
+}
+
+.class-info span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.class-info svg {
+  color: #a8873a;
+}
+
+.summary-row {
+  display: flex;
+  gap: 28px;
+  margin: 16px 0 6px;
+}
+
+.summary-row p {
+  margin: 0;
+  color: #55555a;
+  font-size: 13px;
+}
+
+.summary-row span {
+  margin-right: 4px;
+  font-family: Georgia, serif;
+  font-size: 22px;
+  color: #1f1f22;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 18px 0 10px;
+}
+
+.section-title {
+  margin: 0;
+  color: #7c7c80;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+
+.manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lesson-form {
+  max-width: 640px;
+}
+
+.form-title {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.pick-chips {
+  margin-bottom: 16px;
+}
+
+.form-card .pick-chip,
+.form-card .subject-pick {
+  display: inline-block;
+  margin: 0;
+  padding: 5px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #55555a;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.form-card .pick-chip.selected {
+  border-color: #1f1f22;
+  background-color: #1f1f22;
+  color: #e9e6df;
+}
+
+.pick-chip input,
+.subject-pick input {
+  display: none;
+}
